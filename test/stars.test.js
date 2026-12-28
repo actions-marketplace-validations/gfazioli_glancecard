@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
@@ -120,6 +120,26 @@ test("the store is one repository a line, forgets what no run read for 30 days, 
   assert.equal(c.calls.length, 1);
 });
 
+// A host that runs several stores in one process, the Raycast extension among them, saves
+// them at once: a temporary file named by the pid alone was one file, and the second rename
+// found it gone (ENOENT).
+test("stores saving the same file at once in one process all succeed", async () => {
+  const file = path.join(dir, "together.json");
+  const stores = [1, 2, 3].map(() => starStore({ file, now: new Date("2026-10-18T00:00:00Z") }));
+  await Promise.all(stores.map((s, i) => s.history(client([[week("2026-10-11", i + 1)]]), `o/r${i}`, i + 1)));
+  const saved = await Promise.allSettled(stores.map((s) => s.save()));
+  assert.deepEqual(
+    saved.map((r) => (r.status === "rejected" ? `rejected: ${r.reason.code}` : r.status)),
+    ["fulfilled", "fulfilled", "fulfilled"],
+  );
+  assert.ok(JSON.parse(readFileSync(file, "utf8")).repos, "the file is whole");
+  assert.deepEqual(
+    readdirSync(dir).filter((f) => f.includes(".tmp-")),
+    [],
+    "no temporary file is left behind",
+  );
+});
+
 test("histories merge week by week, and any missing one makes the whole missing", () => {
   const a = [{ week: "2026-01-04", days: [1, 0, 0, 0, 0, 0, 0] }];
   const b = [
@@ -132,4 +152,14 @@ test("histories merge week by week, and any missing one makes the whole missing"
   ]);
   assert.deepEqual(mergeStars([]), []);
   assert.equal(mergeStars([a, null]), null);
+});
+
+test("a write that fails leaves no temporary file, and the next write to the file still runs", async () => {
+  const { replaceFile } = await import("../src/files.js");
+  const target = path.join(dir, "no-such-folder", "x.json");
+  await assert.rejects(replaceFile(target, "{}"), { code: "ENOENT" });
+  const file = path.join(dir, "after-failure.json");
+  await Promise.all([replaceFile(file, "1"), replaceFile(file, "2"), replaceFile(file, "3")]);
+  assert.equal(readFileSync(file, "utf8"), "3", "writes to one file land in the order they were asked");
+  assert.deepEqual(readdirSync(dir).filter((f) => f.includes(".tmp-")), []);
 });

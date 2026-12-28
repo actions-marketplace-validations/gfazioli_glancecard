@@ -28,6 +28,9 @@ Daily SVG cards for your READMEs, rendered by GitHub Actions in your own reposit
 - **A repository card** for any public repository: status, age and latest tag, description and topics, commits in the last 30 days with a 26-week sparkline, twelve stat tiles, a year of commits with streaks (a chart of daily counts, or GitHub's calendar), the stars over the repository's whole life with the last 30 days, the last year and the best week, the weekly rhythm (day × hour), languages and essentials (README, license, contributing guide, security policy, CI), the latest commits and releases with their cadence, contributors.
 - **A profile card** for any user: followers, stars, repositories, pull requests, issues, commits, a year of contributions as a chart or as GitHub's calendar, the stars of all their public repositories since the first one, the most starred repositories and their languages.
 - **Nine looks**, after the ones of [FinderGit](https://findergit.app)'s Profile Card, for both cards: Midnight, Aurora and Daylight; Upside Down, Hyperspace, Bridge and Nebula; Halloween and Christmas in their season. `dark` and `light` are Midnight and Daylight, a pair of files for a `<picture>` that shows the one matching the reader's GitHub theme, and every other dark look has a **light side** of its own, such as `nebula-light`, for readers on GitHub's light theme.
+- **Eight looks for the terminal's own people**: **Phosphor**, the card on a 1970s–80s monitor (green, amber, white, or an 80s colour tube) behind scanlines, its glass glowing and its cursor blinking, the same on both GitHub themes; and **Printout**, the card off a line printer on fanfold paper (green-bar, yellow, white, or from a colour ribbon). Every letter monospaced.
+- **A Workbench for the 16-bit desktop's people**: the card as a late-1980s Workbench screen in its four colours, every panel a window with its gadgets and a pinstriped title bar, copper bars along the bottom, the same on both GitHub themes.
+- **A year in review**, one line in the workflow: the year's contributions, month by month, the repositories they went to, releases, stars earned and the longest streak; the year so far from 1 December, the finished one after, and one file a year to keep. On a screen it plays for a few seconds as it loads. See [The year in review](#the-year-in-review).
 - **Refreshed by your own workflow**, on your schedule, with the token GitHub Actions already gives every run. The cards are plain files committed to your repository.
 
 ## Set it up in one paste
@@ -58,7 +61,7 @@ Use the gh CLI; if it is missing or not signed in, stop and tell me how to fix i
        timeout-minutes: 10
        steps:
          - uses: actions/checkout@v7
-         - uses: gfazioli/glancecard@v0.6.1
+         - uses: gfazioli/glancecard@v1
            with:
              profile: <login>
              repos: |
@@ -113,7 +116,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: gfazioli/glancecard@v0.6.1
+      - uses: gfazioli/glancecard@v1
         with:
           profile: your-login
           repos: |
@@ -137,9 +140,9 @@ From another repository, point at the raw file instead: `https://raw.githubuserc
 
 ## Staying up to date
 
-Your workflow runs the version its `uses:` line names, and keeps running it: the cards refresh every day, but the code that draws them changes only when you change that line. glancecard has no moving `v0` tag on purpose, so a new release never changes your cards behind your back.
+`uses: gfazioli/glancecard@v1` runs the latest release, always. The `v1` tag moves to every 1.x release the day it ships, so the next daily run draws with it: nothing to merge, nothing to watch. Within `v1` the inputs, the outputs and the file names your READMEs point at keep working; how a card looks can change from one release to the next, and the [release notes](https://github.com/gfazioli/glancecard/releases) say how. A release that would break a `v1` workflow comes as `v2`, a line you change yourself.
 
-Let [Dependabot](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/auto-update-actions) move it for you. With this file in the repository that runs the workflow, a new glancecard release becomes a pull request that bumps the `uses:` line; read the release notes in it, merge, and the next run draws with the new version:
+To choose when your cards change instead, pin a release (`gfazioli/glancecard@v1.0.0`) or its commit SHA with the version as a comment (`gfazioli/glancecard@<sha> # v1.0.0`, the safest way to pin an action that runs with a write token), and let [Dependabot](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/auto-update-actions) move it. With this file in the repository that runs the workflow, a new release becomes a pull request that bumps the `uses:` line; read the release notes in it, merge, and the next run draws with the new version:
 
 ```yaml
 # .github/dependabot.yml
@@ -151,7 +154,7 @@ updates:
       interval: weekly
 ```
 
-Dependabot also follows a line pinned to a commit SHA with the version as a comment (`gfazioli/glancecard@<sha> # v0.6.1`), the safest way to pin an action that runs with a write token. To be told about releases without Dependabot, watch the repository for releases (*Watch → Custom → Releases*). The README embeds in your other repositories need nothing: they point at the files, not at a version.
+A run that is behind the latest release says so in its summary, with the version it used. The README embeds in your other repositories need nothing: they point at the files, not at a version.
 
 ## Inputs
 
@@ -159,8 +162,9 @@ Dependabot also follows a line pinned to a commit SHA with the version as a comm
 |---|---|---|
 | `repos` | | Repositories, as `owner/name`, separated by newlines, commas or spaces. |
 | `profile` | | A login to render a profile card for. |
+| `year` | `false` | Render the profile's year in review too: `year.svg`, and once a year is over `year-<YYYY>.svg`. Needs `profile`. See [The year in review](#the-year-in-review). |
 | `out-dir` | `glancecard` | Folder the cards are written to, relative to the workspace. |
-| `theme` | `both` | `both` (`dark` and `light`), or looks, comma-separated: `dark`, `light`, `midnight`, `aurora`, `daylight`, `upside-down`, `hyperspace`, `bridge`, `nebula`, `halloween`, `christmas`, and the light sides `aurora-light`, `upside-down-light`, `hyperspace-light`, `bridge-light`, `nebula-light`, `halloween-light`, `christmas-light`. With one theme the file is `<name>.svg`, with several `<name>-<theme>.svg`. See [Looks](#looks). |
+| `theme` | `both` | `both` (`dark` and `light`), or looks, comma-separated: `dark`, `light`, `midnight`, `aurora`, `daylight`, `upside-down`, `hyperspace`, `bridge`, `nebula`, `halloween`, `christmas`, the light sides `aurora-light`, `upside-down-light`, `hyperspace-light`, `bridge-light`, `nebula-light`, `halloween-light`, `christmas-light`, and the terminal looks `phosphor-green`, `phosphor-amber`, `phosphor-white`, `phosphor-color`, `printout-green`, `printout-yellow`, `printout-white`, `printout-color`, and the Workbench, `workbench`. With one theme the file is `<name>.svg`, with several `<name>-<theme>.svg`. See [Looks](#looks). |
 | `time-zone` | `UTC` | IANA zone, such as `Europe/Rome`, for the commit calendar and rhythm. |
 | `sections` | `all` | Repository card sections to draw: `hero`, `tiles`, `activity`, `stars`, `rhythm`, `code`, `commits`, `releases`, `contributors`. When one of a side-by-side pair is left out, the other takes the full width. `stars` also draws the profile card's Stars, and leaving it out leaves out both, and the star history they read. |
 | `calendar` | `chart` | How a year is drawn, on both cards: `chart`, a line of daily contributions (profile) or commits (repository) over a value axis, or `grid`, GitHub's calendar of squares. |
@@ -177,7 +181,7 @@ Repository cards are named after the repository (`octoscope-dark.svg`); two repo
 
 ## Looks
 
-Nine looks, after the ones of [FinderGit](https://findergit.app)'s Profile Card: each sets every colour a card draws, and most past the classics a lettering and decorations of their own. They work on both cards. See them all, and switch between them, on the [website](https://gfazioli.github.io/glancecard/#looks).
+Eighteen looks: nine after the ones of [FinderGit](https://findergit.app)'s Profile Card, eight for the terminal, and a Workbench screen. Each sets every colour a card draws, and most past the classics a lettering and decorations of their own. They work on both cards. See them all, and switch between them, on the [website](https://gfazioli.github.io/glancecard/#looks).
 
 | | | |
 |:-:|:-:|:-:|
@@ -185,9 +189,15 @@ Nine looks, after the ones of [FinderGit](https://findergit.app)'s Profile Card:
 | <img src="https://gfazioli.github.io/glancecard/cards/profile-upside-down.svg" width="280" alt="Upside Down"><br>`upside-down` | <img src="https://gfazioli.github.io/glancecard/cards/profile-hyperspace.svg" width="280" alt="Hyperspace"><br>`hyperspace` | <img src="https://gfazioli.github.io/glancecard/cards/profile-bridge.svg" width="280" alt="Bridge"><br>`bridge` |
 | <img src="https://gfazioli.github.io/glancecard/cards/profile-nebula.svg" width="280" alt="Nebula"><br>`nebula` | <img src="https://gfazioli.github.io/glancecard/cards/profile-halloween.svg" width="280" alt="Halloween"><br>`halloween` | <img src="https://gfazioli.github.io/glancecard/cards/profile-christmas.svg" width="280" alt="Christmas"><br>`christmas` |
 
+| | | | |
+|:-:|:-:|:-:|:-:|
+| <img src="https://gfazioli.github.io/glancecard/cards/profile-phosphor-green.svg" width="205" alt="Phosphor, green"><br>`phosphor-green` | <img src="https://gfazioli.github.io/glancecard/cards/profile-phosphor-amber.svg" width="205" alt="Phosphor, amber"><br>`phosphor-amber` | <img src="https://gfazioli.github.io/glancecard/cards/profile-phosphor-white.svg" width="205" alt="Phosphor, white"><br>`phosphor-white` | <img src="https://gfazioli.github.io/glancecard/cards/profile-phosphor-color.svg" width="205" alt="Phosphor, colour"><br>`phosphor-color` |
+| <img src="https://gfazioli.github.io/glancecard/cards/profile-printout-green.svg" width="205" alt="Printout, green-bar paper"><br>`printout-green` | <img src="https://gfazioli.github.io/glancecard/cards/profile-printout-yellow.svg" width="205" alt="Printout, yellow paper"><br>`printout-yellow` | <img src="https://gfazioli.github.io/glancecard/cards/profile-printout-white.svg" width="205" alt="Printout, white paper"><br>`printout-white` | <img src="https://gfazioli.github.io/glancecard/cards/profile-printout-color.svg" width="205" alt="Printout, colour ribbon"><br>`printout-color` |
+| <img src="https://gfazioli.github.io/glancecard/cards/profile-workbench.svg" width="205" alt="Workbench, a 16-bit desktop in four colours"><br>`workbench` | | | |
+
 ### Light sides
 
-Every dark look but Midnight, whose light side is Daylight, has one of its own: `<look>-light`, for readers on GitHub's light theme. A rule draws it from its dark look, so the two read as one: the same glows, lettering and decorations, on paper, with every accent darkened until it reads at 4.5:1 and the calendar turned around, the darkest the most. The paper is chosen by hand, and so is the ink of decorations that are white in the dark. Pair a look with its light side in a `<picture>`:
+Every dark look but Midnight, whose light side is Daylight, and the Phosphor tubes and the Workbench, which read the same on both themes, has one of its own: `<look>-light`, for readers on GitHub's light theme. A rule draws it from its dark look, so the two read as one: the same glows, lettering and decorations, on paper, with every accent darkened until it reads at 4.5:1 and the calendar turned around, the darkest the most. The paper is chosen by hand, and so is the ink of decorations that are white in the dark. Pair a look with its light side in a `<picture>`:
 
 ```yaml
 theme: nebula, nebula-light
@@ -199,16 +209,80 @@ theme: nebula, nebula-light
 | <img src="https://gfazioli.github.io/glancecard/cards/profile-bridge-light.svg" width="280" alt="Bridge's light side"><br>`bridge-light` | <img src="https://gfazioli.github.io/glancecard/cards/profile-nebula-light.svg" width="280" alt="Nebula's light side"><br>`nebula-light` | <img src="https://gfazioli.github.io/glancecard/cards/profile-halloween-light.svg" width="280" alt="Halloween's light side"><br>`halloween-light` |
 | <img src="https://gfazioli.github.io/glancecard/cards/profile-christmas-light.svg" width="280" alt="Christmas's light side"><br>`christmas-light` | | |
 
+### Terminal looks
+
+For the terminal's own people, every letter monospaced. **Phosphor** draws the card on a 1970s–80s monitor: one phosphor's glow on black glass, green (P1), amber (P3) or white (P4), or an 80s colour tube's sixteen colours with its three guns a hair out of line, behind scanlines, a vignette and the glass's glare, with a prompt above the card and a cursor blinking under it. A monitor reads the same on a light page, so a tube is its own light side: one file, no `<picture>` needed. **Printout** prints the card off a line printer, on fanfold paper with its tractor holes cut through to the page: green-bar, yellow, plain white, or from a colour ribbon.
+
+```yaml
+theme: phosphor-green
+```
+
+As the card loads, a refresh band rolls once down the tube and the cursor blinks four times, under five seconds, then both hold still; neither moves for a reader whose system asks for less motion.
+
 `halloween` and `christmas` are worn in their season only, from 1 October to 2 November and from 1 December to 6 January in the card's `time-zone`; the rest of the year they are Midnight, their light sides Daylight, and they come back on their own next season. The CLI's `--all-seasons` wears them any day, for a preview.
+
+### Workbench
+
+For the 16-bit home computer's people: the card as a Workbench screen of the late 1980s showed it, in its four colours, blue, white, black and orange. A white screen bar runs along the top; every panel is a window with an orange title bar, its close and depth gadgets and a pinstriped drag bar, a black frame and a hard shadow; the figures and pills are bevelled, a missing essential pressed in; photographs come out in the four colours, and copper bars run along the bottom. Every letter is monospaced. Like a tube, a screen reads the same on a light page: one file, no `<picture>` needed, and nothing moves.
+
+```yaml
+theme: workbench
+```
+
+## The year in review
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gfazioli/gfazioli/master/glancecard/year-dark.svg">
+  <img src="https://raw.githubusercontent.com/gfazioli/gfazioli/master/glancecard/year-light.svg" width="880" alt="The author's year in review: ten tiles, the year's contributions, month by month, the repositories the commits went to and their languages.">
+</picture>
+
+From 1 December the year that is ending, so far; from 1 January the one just finished. One more line beside `profile`:
+
+```yaml
+profile: your-login
+year: true
+```
+
+`year-dark.svg` and `year-light.svg` (`year.svg` with one theme) always show the last year worth looking back on, so a README can point at them for good. Once a year is over, the same card is written under its year's name too, `year-2026-dark.svg` and its light side: they stop changing when the next December comes, one file a year to keep.
+
+In the profile README, where the cards are committed, in the profile card's place; under the profile card instead, only the `<picture>`, after that card's `<picture>` and a `<br>`:
+
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="glancecard/year-dark.svg">
+  <img src="glancecard/year-light.svg" width="880" alt="your-login's year in review">
+</picture><br>
+<sub>Made with <a href="https://github.com/gfazioli/glancecard">glancecard</a> · refreshed daily</sub>
+```
+
+Ten tiles (contributions, commits, pull requests, issues, reviews, releases, new repositories, stars earned, active days and the longest streak), the year's contributions as a chart or as GitHub's calendar (`calendar`), month by month, the repositories the commits went to and their languages, weighed by those commits. On a screen it moves for a few seconds as it loads: a light crosses the year, a bright dash runs along the chart or a wave along the calendar from January to December, the months lift one after the other; while the year is still on, a ring keeps widening from today. Every part is drawn at every instant, so a viewer that plays nothing shows the whole card. On paper and on the Workbench nothing moves, nor for a reader who asks for less motion. Like the profile card's, every number is public except the contributions, which GitHub counts for the token's viewer.
 
 ## Preview from a terminal
 
 ```sh
-npx github:gfazioli/glancecard repo your-login/your-repo --out cards
-npx github:gfazioli/glancecard profile your-login --out cards
+npx glancecard repo your-login/your-repo --out cards
+npx glancecard profile your-login --out cards
+npx glancecard year your-login --out cards
+npx glancecard year your-login --json
 ```
 
+`year --json` prints what the year card draws, for a page or a film of your own.
+
 The token is read from `GITHUB_TOKEN`, then `GH_TOKEN`, then `gh auth token`. `--help` lists the options; they mirror the inputs above, and the time zone defaults to your machine's.
+
+## As a library
+
+The same steps the Action takes, one at a time, for a program that shows the cards itself: `npm install glancecard`, no dependencies, types included. It is an ES module; `require` loads it on Node 20.19 and later.
+
+```js
+import { createClient, fetchRepo, repoModel, renderRepo, theme } from "glancecard";
+
+const client = createClient({ token: process.env.GITHUB_TOKEN });
+const data = await fetchRepo(client, "your-login/your-repo", { timeZone: "Europe/Rome" });
+const svg = renderRepo(repoModel(data, { timeZone: "Europe/Rome" }), { theme: theme("nebula") });
+```
+
+`fetchProfile`, `profileModel` and `renderProfile` do the same for a profile; `starStore` keeps the star histories between reads, as `.stars.json` does for the Action. `glancecard/setup` is the website's setup editor without its page: `plan` turns a choice of looks, sections and schedule into the inputs, and `workflow`, `embed` and `prompt` rewrite this README's own blocks for it.
 
 ## Questions
 

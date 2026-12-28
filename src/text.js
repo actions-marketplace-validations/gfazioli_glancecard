@@ -53,7 +53,8 @@ export function textWidth(s, size, weight = 400, mono = false) {
   let units = 0;
   for (const ch of String(s)) {
     const c = ch.codePointAt(0);
-    if (mono) units += c < 0x2e80 ? 60 : 100;
+    // A symbol a monospaced font lacks (✅, ★) falls back to an emoji a full em wide.
+    if (mono) units += c < 0x2190 || (c >= 0x2c00 && c < 0x2e80) ? 60 : 100;
     else units += c >= 32 && c < 127 ? table[c - 32] : (EXTRA[ch] ?? (c < 0x2e80 ? 66 : 100));
   }
   return (units * size * SLACK) / 100;
@@ -69,21 +70,22 @@ export function fit(s, max, size, weight = 400, mono = false) {
 }
 
 /** `s` broken into at most `lines` lines of `max` px, the last one clipped. */
-export function wrap(s, max, size, weight, lines) {
+export function wrap(s, max, size, weight, lines, mono = false) {
   const out = [];
   let line = "";
   const words = String(s).split(/\s+/).filter(Boolean);
   for (let i = 0; i < words.length; i++) {
     const next = line ? `${line} ${words[i]}` : words[i];
-    if (textWidth(next, size, weight) <= max || !line) {
+    if (textWidth(next, size, weight, mono) <= max || !line) {
       line = next;
       continue;
     }
-    if (out.length === lines - 1) return [...out, fit([line, ...words.slice(i)].join(" "), max, size, weight)];
-    out.push(line);
+    if (out.length === lines - 1) return [...out, fit([line, ...words.slice(i)].join(" "), max, size, weight, mono)];
+    // A word longer than the line is clipped where it stands, not only on the last line.
+    out.push(fit(line, max, size, weight, mono));
     line = words[i];
   }
-  if (line) out.push(fit(line, max, size, weight));
+  if (line) out.push(fit(line, max, size, weight, mono));
   return out;
 }
 
@@ -91,7 +93,8 @@ export function wrap(s, max, size, weight, lines) {
 export function excerpt(body) {
   for (const raw of String(body ?? "").split(/\r?\n/)) {
     const line = raw
-      .replace(/<[^>]+>/g, "")
+      // [^<>]: with [^>] a note of many "<" and no ">" took seconds (each "<" scanned to the end).
+      .replace(/<[^<>]+>/g, "")
       .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
       .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
       .replace(/[*_`~]+/g, "")

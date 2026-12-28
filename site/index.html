@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>glancecard: GitHub cards for your README, updated daily</title>
-    <meta name="description" content="Daily SVG cards of your GitHub profile and repositories for your READMEs, in nine looks. A GitHub Action: no server, no dependencies, free." />
+    <meta name="description" content="Daily SVG cards of your GitHub profile and repositories for your READMEs, in eighteen looks. A GitHub Action: no server, no dependencies, free." />
     <link rel="canonical" href="https://gfazioli.github.io/glancecard/" />
     <meta name="theme-color" content="#090c16" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -12,7 +12,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="glancecard" />
     <meta property="og:title" content="glancecard: your GitHub, at a glance" />
-    <meta property="og:description" content="Daily SVG cards of your GitHub profile and repositories for your READMEs, in nine looks. A GitHub Action: no server, no dependencies, free." />
+    <meta property="og:description" content="Daily SVG cards of your GitHub profile and repositories for your READMEs, in eighteen looks. A GitHub Action: no server, no dependencies, free." />
     <meta property="og:url" content="https://gfazioli.github.io/glancecard/" />
     <meta property="og:image" content="https://gfazioli.github.io/glancecard/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -563,6 +563,15 @@
         border-width: 0 2px 2px 0;
         transform: rotate(45deg);
       }
+      /* The text first and the card after it, the other way round from the cards'; one column on a narrow screen, as every split. */
+      @media not all and (max-width: 900px) {
+        .split.flip {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+        }
+      }
+      .split .snippet {
+        margin-top: 28px;
+      }
       .aside {
         margin-top: 32px;
         padding: 20px 22px;
@@ -659,18 +668,22 @@
          The choices on the left, shown by editor.js, which draws the card
          on the right with glancecard's own renderer and rewrites the
          workflow, the embed and the prompt from them. Without it the card
-         is Midnight's, drawn at build time, beside nothing. */
+         is Midnight's, drawn at build time, beside nothing.
+         The right column holds still under the bar while the choices pass:
+         the card whole, at the height the window leaves it, and behind it,
+         as tabs, the workflow and the embed. So a choice and what it draws
+         are on screen together, and the editor is one window tall. */
       .maker {
         display: grid;
-        grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-        gap: 28px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 24px;
         align-items: start;
       }
       .maker:has(> .editor[hidden]) {
         grid-template-columns: minmax(0, 1fr);
       }
       .editor {
-        padding: 22px;
+        padding: 18px 20px;
         border: 1px solid var(--line);
         border-radius: var(--radius);
         background: var(--panel);
@@ -678,69 +691,165 @@
       .editor[hidden] {
         display: none;
       }
+      /* 77px: the bar's 61 and a gap. */
       .maker-view {
+        position: sticky;
+        top: 77px;
+      }
+      .maker-view,
+      .view-card {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        gap: 16px;
+        gap: 12px;
         min-width: 0;
+      }
+      /* What the right column shows: three tabs, one radio group. Plain
+         text and a rule, so they read apart from the pills under them. */
+      .view-tabs {
+        display: flex;
+        gap: 2px;
+        box-shadow: inset 0 -1px 0 var(--line);
+      }
+      .view-tabs span {
+        display: flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 12px 2px;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 650;
+        line-height: 1.25;
+        box-shadow: inset 0 -2px 0 transparent;
+        transition: color 0.15s ease, box-shadow 0.15s ease;
+      }
+      .view-tabs label:hover span {
+        color: var(--text);
+      }
+      .view-tabs input:checked + span {
+        color: var(--text);
+        box-shadow: inset 0 -2px 0 var(--green);
+      }
+      .view-tabs input:focus-visible + span {
+        outline: 2px solid var(--blue);
+        outline-offset: -2px;
+        border-radius: 8px;
       }
       .preview-bar {
         display: flex;
-        flex-wrap: wrap;
         gap: 10px;
       }
       .preview-bar[hidden],
-      .preview-bar .segmented[hidden] {
+      .preview-bar .segmented[hidden],
+      .segmented label[hidden] {
         display: none;
       }
+      /* Parts as wide as their words, so the three cards and the two
+         themes stay on one line over the stage. */
       .preview-bar .segmented {
-        flex: 1 1 260px;
+        flex: 1 1 auto;
+        grid-auto-columns: auto;
       }
-      /* A repository card is twice a profile card's height: it scrolls in
-         its frame instead of pushing the code a screen away. */
+      /* The stage: as tall as the window leaves under the bar, the tabs and
+         the two controls (243px with its caption), and the card whole
+         inside it, so a section left out at the bottom of a repository
+         card shows as well as a look at its top. "full size" gives the
+         card the stage's width instead, and it scrolls in its frame. */
       .preview {
-        max-height: 900px;
-        overflow-y: auto;
-        border-radius: 18px;
-        box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.75);
+        height: clamp(300px, calc(100vh - 243px), 760px);
+        border-radius: 14px;
         overscroll-behavior: contain;
       }
       .preview img {
         display: block;
-        width: 100%;
+        width: auto;
         height: auto;
+        max-width: 100%;
+        max-height: 100%;
+        margin: 0 auto;
+        border-radius: 14px;
+        box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.75);
+      }
+      .maker-view:has(input[name="view-zoom"]:checked) .preview {
+        overflow-y: auto;
+      }
+      .maker-view:has(input[name="view-zoom"]:checked) .preview img {
+        width: 100%;
+        max-height: none;
+      }
+      .preview-foot {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        min-height: 40px;
+      }
+      .preview-foot .editor-note {
+        flex: 1;
+      }
+      .preview-foot .pick {
+        flex: none;
+        margin-left: auto;
       }
       .editor fieldset {
-        margin: 0 0 20px;
+        margin: 0 0 14px;
         padding: 0;
         border: 0;
         min-width: 0;
       }
       .editor legend {
         padding: 0;
-        margin-bottom: 10px;
-        font-size: 13px;
+        margin-bottom: 6px;
+        font-size: 12px;
+        line-height: 1.5;
         text-transform: uppercase;
         letter-spacing: 0.06em;
-        color: var(--faint);
+        color: var(--muted);
+      }
+      /* A legend's one-line note: under it, and at the end of its line
+         once the panel is wide enough for both. */
+      .legend-note {
+        display: block;
+        text-transform: none;
+        letter-spacing: 0;
+      }
+      @media (min-width: 1152px) {
+        .editor legend:has(.legend-note) {
+          width: 100%;
+        }
+        .editor legend:has(.legend-note)::after {
+          content: "";
+          display: block;
+          clear: both;
+        }
+        .legend-note {
+          float: right;
+        }
+      }
+      /* The small choices share a line: how the year and the stars are
+         drawn, and whether the year in review comes too. */
+      .editor-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 18px;
       }
       .chips {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 6px;
       }
       /* The editor's choices are native radios, one group each, so a group
          is one tab stop and the arrows move within it, and the sections
          native checkboxes. The input sits invisible over what it draws: a
-         chip, or a half of the segmented control. */
+         chip, a tab, or a half of the segmented control. */
       .pick,
-      .segmented label {
+      .segmented label,
+      .view-tabs label {
         position: relative;
         display: inline-flex;
         cursor: pointer;
       }
       .pick input,
-      .segmented input {
+      .segmented input,
+      .view-tabs input {
         position: absolute;
         inset: 0;
         width: 100%;
@@ -754,9 +863,12 @@
         outline: 2px solid var(--blue);
         outline-offset: 3px;
       }
+      /* As many equal parts as there are choices on offer: the year in
+         review is one of the cards only while it is chosen. */
       .segmented {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
         gap: 4px;
         padding: 4px;
         border-radius: 22px;
@@ -768,7 +880,7 @@
         align-items: center;
         justify-content: center;
         min-height: 36px;
-        padding: 6px 14px;
+        padding: 6px 12px;
         border-radius: 18px;
         color: var(--muted);
         font-size: 13px;
@@ -776,6 +888,10 @@
         line-height: 1.25;
         text-align: center;
         transition: background-color 0.15s ease, color 0.15s ease;
+      }
+      .editor .segmented span {
+        min-height: 32px;
+        padding: 4px 12px;
       }
       .segmented label:hover span {
         color: var(--text);
@@ -787,24 +903,29 @@
       .editor fieldset[hidden] {
         display: none;
       }
-      /* The refresh's hour and zone: native selects, in the chips' ring. */
+      /* The refresh's hour and zone: native selects, in the chips' ring,
+         each with its label before it on the line. */
       .editor-fields {
         display: grid;
-        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-        gap: 10px;
-        margin-top: 12px;
+        grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+        gap: 12px;
+        margin-top: 8px;
       }
       .editor-field {
-        display: grid;
-        gap: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
         min-width: 0;
         font-size: 12px;
-        color: var(--faint);
+        color: var(--muted);
+      }
+      .editor-field span {
+        flex: none;
       }
       .editor-field select,
       .editor-field input {
         width: 100%;
-        min-height: 36px;
+        min-height: 34px;
         padding: 0 30px 0 12px;
         border: 0;
         border-radius: 10px;
@@ -831,6 +952,10 @@
       @media (max-width: 420px) {
         .editor-fields {
           grid-template-columns: minmax(0, 1fr);
+          gap: 8px;
+        }
+        .editor-field span {
+          width: 82px;
         }
       }
       /* The editor's chips: the buttons' pill and inset ring, smaller. */
@@ -838,8 +963,8 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        min-height: 32px;
-        padding: 0 12px;
+        min-height: 30px;
+        padding: 0 11px;
         border-radius: 999px;
         border: 0;
         box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
@@ -870,45 +995,47 @@
       }
       .editor-note,
       .editor-hint {
-        margin: 12px 0 0;
+        margin: 0;
         font-size: 13px;
-        color: var(--faint);
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .editor-fields + .editor-note {
+        margin-top: 8px;
       }
       .editor-hint {
+        margin-bottom: 12px;
         color: #fbbf77;
       }
       .pick[hidden] {
         display: none;
-      }
-      .chips + .side-head {
-        margin-top: 14px;
       }
       /* A card that follows the reader's theme wears two looks, in two
          rows: the dark one, and on the light side its own light side or
          Daylight. The row the card on the right shows is ringed and says
          so. */
       .side {
-        margin: 0 -12px;
-        padding: 10px 12px 12px;
+        position: relative;
+        margin: 0 -10px;
+        padding: 7px 10px 10px;
         border-radius: 14px;
         transition: box-shadow 0.15s ease, background-color 0.15s ease;
       }
       .side + .side {
-        margin-top: 6px;
+        margin-top: 4px;
       }
       .side-head {
         display: flex;
         align-items: center;
-        justify-content: space-between;
         gap: 8px;
         min-height: 22px;
-        margin: 0 0 8px;
+        margin: 0 0 6px;
         font-size: 13px;
         color: var(--muted);
       }
       .side-shown {
         display: none;
-        padding: 2px 9px;
+        padding: 1px 8px;
         border-radius: 999px;
         background: rgba(74, 222, 128, 0.14);
         color: #86efac;
@@ -923,6 +1050,110 @@
       .editor[data-side="dark"] .side[data-side="dark"] .side-shown,
       .editor[data-side="light"] .side[data-side="light"] .side-shown {
         display: inline-block;
+      }
+      /* A row of looks is a row of swatches, thirteen to a line: the chip
+         is its swatch alone, and its name is written once, at the end of
+         the row's heading, for the look that is chosen or, while the
+         pointer is on another, for that one. The other names are only
+         transparent, not gone, so each radio keeps its name for a screen
+         reader; the radio stays where its swatch is. */
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(13, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .swatches .pick {
+        position: static;
+        display: block;
+      }
+      .swatches .pick input {
+        inset: auto;
+        width: 1px;
+        height: 1px;
+        pointer-events: none;
+      }
+      .swatches .chip,
+      .swatches .pick:hover .chip,
+      .swatches .pick input:checked + .chip {
+        display: block;
+        min-height: 0;
+        padding: 0;
+        border-radius: 9px;
+        box-shadow: none;
+        background: none;
+      }
+      .swatches .pick input:focus-visible + .chip {
+        outline-offset: 4px;
+      }
+      .swatches .pick:active .chip {
+        translate: none;
+      }
+      .swatches .chip i {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1;
+        border-radius: 9px;
+        transition: box-shadow 0.15s ease;
+      }
+      .swatches .pick:hover .chip i {
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 0 2px #13181f, 0 0 0 3.5px rgba(255, 255, 255, 0.45);
+      }
+      .swatches .pick input:checked + .chip i {
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 0 2px #13181f, 0 0 0 4px var(--green);
+      }
+      .look-name {
+        position: absolute;
+        top: 9px;
+        right: 12px;
+        opacity: 0;
+        color: var(--muted);
+        font-size: 12.5px;
+        line-height: 1.5;
+        pointer-events: none;
+      }
+      .swatches .pick input:checked + .chip .look-name {
+        opacity: 1;
+        color: var(--text);
+      }
+      .swatches:has(.pick:hover) .pick:not(:hover) .look-name {
+        opacity: 0;
+      }
+      .swatches .pick:hover .look-name {
+        opacity: 1;
+      }
+      /* What the notes under each choice said, folded, in the FAQ's own
+         disclosure, smaller: closed, the editor is one window tall. */
+      .editor-more {
+        padding: 8px 0 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .editor-more summary {
+        align-items: center;
+        min-height: 24px;
+        border-radius: 6px;
+        font-size: 13px;
+      }
+      .editor-more summary:hover {
+        color: var(--text);
+      }
+      .editor-more summary::after {
+        font-size: 18px;
+      }
+      .editor-more dl {
+        margin: 2px 0 0;
+      }
+      .editor-more dt {
+        margin-top: 10px;
+        color: var(--text);
+        font-weight: 650;
+      }
+      .editor-more dd {
+        margin: 2px 0 0;
+        line-height: 1.5;
       }
       /* One column the width of the panel: sized by its content, the
          longest line of a <pre> would push the card past the edge. */
@@ -946,15 +1177,356 @@
         padding: 0 14px;
         font-size: 13px;
       }
+      /* Side by side, one tab at a time: the card, or the workflow, or the
+         embed, each no taller than the stage. A browser without :has()
+         shows the three, one under the other, as the page did. */
+      @media not all and (max-width: 900px) {
+        .maker-view:has(input[name="view-pane"][value="card"]:checked) .editor-out,
+        .maker-view:has(input[name="view-pane"]:not([value="card"]):checked) .view-card,
+        .maker-view:has(input[name="view-pane"][value="workflow"]:checked) [data-pane="embed"],
+        .maker-view:has(input[name="view-pane"][value="embed"]:checked) [data-pane="workflow"] {
+          display: none;
+        }
+        .editor-out pre {
+          max-height: calc(100vh - 213px);
+          overflow-y: auto;
+        }
+      }
+      /* One column: the card alone holds under the bar, a third of the
+         window, and the choices pass beneath it; the code comes after
+         them, and slides over the card as it arrives. */
       @media (max-width: 900px) {
         .maker {
           grid-template-columns: minmax(0, 1fr);
+          gap: 14px;
+        }
+        .maker-view,
+        .view-card {
+          display: contents;
+        }
+        .view-tabs {
+          display: none;
+        }
+        .preview-bar {
+          order: 1;
+          flex-wrap: wrap;
+        }
+        /* A third of the window, never more than 340px, so a phone on its
+           side keeps room for the choices under it. */
+        .preview {
+          height: min(36vh, 340px);
+          order: 2;
+          position: sticky;
+          top: 61px;
+          z-index: 2;
+          box-sizing: content-box;
+          margin: 0 -16px;
+          padding: 10px 16px;
+          border-radius: 0;
+          background: var(--bg);
+          box-shadow: 0 1px 0 var(--line);
+        }
+        .preview img {
+          box-shadow: none;
+        }
+        /* Whatever Tab reaches after the card comes out from under it: the
+           bar's 61px, the card and its 10px above and below. */
+        :is(.preview-foot, .editor, .editor-out) :is(a, button, input, select, summary) {
+          scroll-margin-top: calc(89px + min(36vh, 340px));
+        }
+        .preview-foot {
+          order: 3;
+          min-height: 0;
         }
         .editor {
-          padding: 18px;
+          order: 4;
+          padding: 16px;
         }
-        .preview {
-          max-height: 75vh;
+        .editor-out {
+          order: 5;
+          position: relative;
+          z-index: 3;
+          margin: 0 -16px;
+          padding: 4px 16px 0;
+          background: var(--bg);
+        }
+        .swatches {
+          grid-template-columns: repeat(7, minmax(0, 1fr));
+          gap: 8px;
+        }
+      }
+      /* A phone has no room for the heading, its mark and a long name on
+         one line: the mark is a dot there, and the ring still says it. */
+      @media (max-width: 480px) {
+        .side-shown {
+          flex: none;
+          width: 8px;
+          height: 8px;
+          padding: 0;
+          background: var(--green);
+          font-size: 0;
+        }
+      }
+
+      /* ---------- Raycast ----------
+         The extension's band, after the two ways to set the cards up and
+         before the reasons: a companion, so it sits in a panel of its own
+         like the support box, not in the page's flow of steps. Its light
+         is three static gradients and a hairline, painted once. The two
+         windows are Raycast's own, cut out of the Store screenshots at the
+         window's edge (1500 x 950 of 2000 x 1250), so the radius below is
+         the window's: 56 px of 1500 across, of 950 down. The stage holds
+         their place by its aspect ratio: 74% and 88% of its width, the
+         front one starting 56% down the back one. */
+      .rc {
+        position: relative;
+        padding: 56px 48px 44px;
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background:
+          radial-gradient(560px 380px at 96% 0%, rgba(255, 99, 99, 0.12), transparent 70%),
+          radial-gradient(680px 460px at 74% 46%, rgba(112, 72, 232, 0.14), transparent 70%),
+          radial-gradient(420px 300px at 0% 100%, rgba(59, 91, 219, 0.1), transparent 70%),
+          var(--panel);
+      }
+      .rc::before {
+        content: "";
+        position: absolute;
+        top: -1px;
+        left: 14%;
+        right: 14%;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(255, 99, 99, 0.85) 34%, rgba(167, 139, 250, 0.85) 66%, transparent);
+        pointer-events: none;
+      }
+      .rc-top {
+        display: grid;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        gap: 48px;
+        align-items: center;
+      }
+      .rc-lockup {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 22px;
+      }
+      .rc-lockup img,
+      .rc-app {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+      }
+      .rc-app {
+        display: grid;
+        place-items: center;
+        background: #1b1416;
+        box-shadow: inset 0 0 0 1px rgba(255, 99, 99, 0.35);
+        color: #ff6363;
+      }
+      .rc-app svg {
+        width: 22px;
+        height: 22px;
+      }
+      .rc-plus {
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1;
+      }
+      .rc-pitch h2 {
+        text-wrap: balance;
+      }
+      .rc-pitch .section-lead {
+        margin-bottom: 28px;
+      }
+      /* Raycast's red, with dark ink of its own hue: 6.4:1 at rest, 7.9:1
+         on hover, 5.1:1 pressed. */
+      .btn-raycast {
+        --btn-bg: #ff6363;
+        --btn-hover: #ff8585;
+        --btn-active: #f04848;
+        --btn-ink: #2b0606;
+      }
+      .rc-facts {
+        gap: 6px 14px;
+        color: var(--muted);
+      }
+      .rc-new {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        margin: 14px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .rc-new a {
+        color: var(--text);
+        font-weight: 600;
+        text-decoration: underline;
+        text-decoration-color: rgba(255, 99, 99, 0.7);
+        text-underline-offset: 3px;
+      }
+      .rc-tag {
+        padding: 1px 9px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .rc-stage {
+        position: relative;
+        isolation: isolate;
+        margin: 0;
+        aspect-ratio: 100 / 82;
+      }
+      /* The light the windows stand in: static, behind them. */
+      .rc-stage::before {
+        content: "";
+        position: absolute;
+        inset: -12% -6%;
+        z-index: -1;
+        background:
+          radial-gradient(46% 46% at 30% 30%, rgba(112, 72, 232, 0.3), transparent 72%),
+          radial-gradient(44% 44% at 74% 72%, rgba(255, 99, 99, 0.2), transparent 72%);
+        pointer-events: none;
+      }
+      .rc-win {
+        position: absolute;
+        border-radius: 3.8% / 6%;
+      }
+      .rc-win-back {
+        top: 0;
+        left: 0;
+        width: 74%;
+        box-shadow:
+          0 24px 60px -24px rgba(0, 0, 0, 0.7),
+          0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .rc-win-front {
+        right: 0;
+        bottom: 0;
+        width: 88%;
+        box-shadow:
+          0 36px 90px -24px rgba(0, 0, 0, 0.85),
+          0 10px 30px -12px rgba(0, 0, 0, 0.6),
+          0 0 0 1px rgba(255, 255, 255, 0.1);
+      }
+      .rc-feats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 28px;
+        margin: 48px 0 0;
+        padding: 32px 0 0;
+        border-top: 1px solid var(--line);
+        list-style: none;
+      }
+      .rc-ico {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        margin-bottom: 12px;
+        border-radius: 10px;
+        background: rgba(255, 99, 99, 0.12);
+        color: #ff8a8a;
+      }
+      .rc-ico svg {
+        width: 20px;
+        height: 20px;
+      }
+      .rc-feats h3 {
+        font-size: 17px;
+        margin: 0 0 6px;
+      }
+      .rc-feats p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      /* A key as Raycast's action bar draws one: a small cap, in the
+         chips' type. */
+      .rc-feats kbd {
+        display: inline-block;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+        color: var(--text);
+        font: 600 12px/1.3 ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+        white-space: nowrap;
+      }
+      /* A question as it is typed in Raycast AI. */
+      .rc-ask {
+        display: block;
+        margin-top: 12px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.35);
+        color: #cdd6e3;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .rc-ask b {
+        color: #ff8a8a;
+        font-weight: 600;
+      }
+      /* Also the editor's first legend: that choice needs no heading over
+         it, its two halves say it, but a screen reader still reads it. */
+      .rc-sr,
+      .editor > fieldset:first-child legend {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      @media (max-width: 980px) {
+        .rc {
+          padding: 40px 32px 36px;
+        }
+        .rc-top {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 40px;
+        }
+        .rc-stage {
+          max-width: 680px;
+        }
+        .rc-feats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          margin-top: 40px;
+        }
+      }
+      /* A phone shows the grid alone, as wide as the panel lets it: the
+         setup window's lines would be 5 px tall. */
+      @media (max-width: 560px) {
+        .rc {
+          padding: 32px 20px 28px;
+        }
+        .rc .ctas .btn {
+          width: 100%;
+        }
+        .rc-stage {
+          aspect-ratio: 30 / 19;
+          margin-inline: -8px;
+        }
+        .rc-stage::before {
+          inset: -12% 0;
+        }
+        .rc-win-back {
+          display: none;
+        }
+        .rc-win-front {
+          width: 100%;
+        }
+        .rc-feats {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 24px;
+          margin-top: 36px;
+          padding-top: 28px;
         }
       }
 
@@ -1393,6 +1965,35 @@
               transform: perspective(1200px) rotateX(16deg) scale(0.94);
             }
           }
+          /* The Raycast windows are dealt: closer together as the stage
+             comes in, apart by the time it is in the middle of the
+             window. One clock for both, the stage's own. */
+          .rc-stage {
+            view-timeline: --rc-stage;
+          }
+          .rc-win {
+            animation: linear both;
+            animation-timeline: --rc-stage;
+            animation-range: entry 0% cover 42%;
+          }
+          .rc-win-back {
+            animation-name: rc-deal-back;
+          }
+          .rc-win-front {
+            animation-name: rc-deal-front;
+          }
+          @keyframes rc-deal-back {
+            from {
+              translate: 10% 26%;
+              scale: 0.94;
+            }
+          }
+          @keyframes rc-deal-front {
+            from {
+              translate: -5% -12%;
+              scale: 0.94;
+            }
+          }
         }
       }
     </style>
@@ -1435,8 +2036,10 @@
         </a>
         <nav class="nav-links" aria-label="Sections">
           <a href="#cards">Cards</a>
+          <a href="#year">Your year</a>
           <a href="#looks">Try it</a>
           <a href="#how">How it works</a>
+          <a href="#raycast">Raycast</a>
           <a href="#faq">FAQ</a>
         </nav>
         <a class="nav-gh" href="https://github.com/gfazioli/glancecard">
@@ -1459,8 +2062,9 @@
             </div>
             <ul class="facts">
               <li>MIT licensed</li>
-              <li>Nine looks</li>
+              <li>Eighteen looks</li>
               <li>On the <a href="https://github.com/marketplace/actions/glancecard">GitHub Marketplace</a></li>
+              <li>Also in <a href="#raycast">Raycast</a></li>
             </ul>
           </div>
           <div class="stage">
@@ -1493,12 +2097,36 @@
         </div>
       </section>
 
+      <section id="year" aria-labelledby="year-title">
+        <div class="wrap split flip">
+          <div data-scope>
+            <p class="kicker" data-reveal="rise">The year in review</p>
+            <h2 id="year-title" data-reveal="rise">Your year, at a glance</h2>
+            <p class="section-lead" data-reveal="rise">One more line in the workflow and your README looks back on the year: from 1 December the one still running, so far, then the one just ended, until the next December comes.</p>
+            <ul class="ticks">
+              <li data-reveal="rise" style="--reveal-delay: 60ms"><b>Ten tiles:</b> contributions, commits, pull requests, issues, reviews, releases, new repositories, stars earned, active days and the longest streak.</li>
+              <li data-reveal="rise" style="--reveal-delay: 120ms"><b>The whole year</b> as a chart or as GitHub's calendar, then month by month, the busiest marked.</li>
+              <li data-reveal="rise" style="--reveal-delay: 180ms"><b>Where it went:</b> the repositories your commits went to, and their languages, weighed by those commits.</li>
+              <li data-reveal="rise" style="--reveal-delay: 240ms"><b>A few seconds of motion</b> as it loads, drawn in the card itself, so it plays in a README; nothing is missing while it does, and on paper nothing moves.</li>
+              <li data-reveal="rise" style="--reveal-delay: 300ms"><b>One file a year to keep:</b> once a year is over, its card is saved as <code>year-2026-dark.svg</code> and its light side too.</li>
+            </ul>
+            <pre class="snippet" data-reveal="rise" style="--reveal-delay: 360ms"><code>- uses: gfazioli/glancecard@v1
+  with:
+    profile: your-login
+    year: true</code></pre>
+          </div>
+          <div class="crop" data-reveal="morph">
+            <img data-card="year-midnight" src="cards/year-midnight.svg" width="880" height="1042" alt="The author's year in review: ten tiles from contributions to the longest streak, the year's contributions as a chart, month by month, the top repositories by commits and their languages" loading="lazy" decoding="async" />
+          </div>
+        </div>
+      </section>
+
       <section id="looks" aria-labelledby="looks-title">
         <div class="wrap">
           <div data-scope>
             <p class="kicker" data-reveal="rise">Make it yours</p>
-            <h2 id="looks-title" data-reveal="rise">Nine looks, and the year and the stars your way</h2>
-            <p class="section-lead" data-reveal="rise">Pick a look, how the year and the stars are drawn, what the repository card shows, and when the cards refresh. The card is drawn right here, by glancecard itself, from the author's data, and the workflow under it is the one to copy.</p>
+            <h2 id="looks-title" data-reveal="rise">Eighteen looks, and the year and the stars your way</h2>
+            <p class="section-lead" data-reveal="rise">Pick a look, how the year and the stars are drawn, what the repository card shows, whether the year in review comes too, and when the cards refresh. The card is drawn right here, by glancecard itself, from the author's data, and the workflow next to it is the one to copy.</p>
           </div>
           <div class="maker" data-reveal="morph">
             <div class="editor" data-editor hidden>
@@ -1513,15 +2141,20 @@
                 <legend>Looks</legend>
                 <div class="side" data-side="dark">
                   <p class="side-head"><span id="editor-dark-head">On GitHub's dark theme</span><span class="side-shown" aria-hidden="true">in the preview</span></p>
-                  <div class="chips" role="radiogroup" aria-labelledby="editor-dark-head">
-                    <label class="pick"><input type="radio" name="editor-dark" value="midnight" checked /><span class="chip"><i style="background: linear-gradient(135deg, #1a2140, #2e5199 55%, #a61e9c)"></i>midnight</span></label>
-                    <label class="pick"><input type="radio" name="editor-dark" value="aurora" /><span class="chip"><i style="background: linear-gradient(135deg, #0a2a30, #0f5f66 55%, #6741d9)"></i>aurora</span></label>
-                    <label class="pick"><input type="radio" name="editor-dark" value="upside-down" /><span class="chip"><i style="background: linear-gradient(135deg, #07040a, #2a0a0e 55%, #b3001b)"></i>upside-down</span></label>
-                    <label class="pick"><input type="radio" name="editor-dark" value="hyperspace" /><span class="chip"><i style="background: linear-gradient(135deg, #02030a, #0b1026 55%, #1c2e6e)"></i>hyperspace</span></label>
-                    <label class="pick"><input type="radio" name="editor-dark" value="bridge" /><span class="chip"><i style="background: linear-gradient(135deg, #000, #16110c 55%, #3a2a55)"></i>bridge</span></label>
-                    <label class="pick"><input type="radio" name="editor-dark" value="nebula" /><span class="chip"><i style="background: linear-gradient(135deg, #0b0620, #2a1650 55%, #c2255c)"></i>nebula</span></label>
-                    <label class="pick"><input type="radio" name="editor-dark" value="halloween" /><span class="chip"><i style="background: linear-gradient(135deg, #0d0612, #3c096c 55%, #e85d04)"></i>halloween</span></label>
-                    <label class="pick"><input type="radio" name="editor-dark" value="christmas" /><span class="chip"><i style="background: linear-gradient(135deg, #081c15, #1b4332 55%, #c1121f)"></i>christmas</span></label>
+                  <div class="chips swatches" role="radiogroup" aria-labelledby="editor-dark-head">
+                    <label class="pick"><input type="radio" name="editor-dark" value="midnight" checked /><span class="chip"><i style="background: linear-gradient(135deg, #1a2140, #2e5199 55%, #a61e9c)"></i><span class="look-name">midnight</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-dark" value="aurora" /><span class="chip"><i style="background: linear-gradient(135deg, #0a2a30, #0f5f66 55%, #6741d9)"></i><span class="look-name">aurora</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-dark" value="upside-down" /><span class="chip"><i style="background: linear-gradient(135deg, #07040a, #2a0a0e 55%, #b3001b)"></i><span class="look-name">upside-down</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-dark" value="hyperspace" /><span class="chip"><i style="background: linear-gradient(135deg, #02030a, #0b1026 55%, #1c2e6e)"></i><span class="look-name">hyperspace</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-dark" value="bridge" /><span class="chip"><i style="background: linear-gradient(135deg, #000, #16110c 55%, #3a2a55)"></i><span class="look-name">bridge</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-dark" value="nebula" /><span class="chip"><i style="background: linear-gradient(135deg, #0b0620, #2a1650 55%, #c2255c)"></i><span class="look-name">nebula</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-dark" value="halloween" /><span class="chip"><i style="background: linear-gradient(135deg, #0d0612, #3c096c 55%, #e85d04)"></i><span class="look-name">halloween</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-dark" value="christmas" /><span class="chip"><i style="background: linear-gradient(135deg, #081c15, #1b4332 55%, #c1121f)"></i><span class="look-name">christmas</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-dark" value="phosphor-green" /><span class="chip"><i style="background: linear-gradient(135deg, #041609, #082710 55%, #33ff66)"></i><span class="look-name">phosphor-green</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-dark" value="phosphor-amber" /><span class="chip"><i style="background: linear-gradient(135deg, #170f01, #281b03 55%, #ffb81c)"></i><span class="look-name">phosphor-amber</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-dark" value="phosphor-white" /><span class="chip"><i style="background: linear-gradient(135deg, #101216, #1f2226 55%, #dce6f2)"></i><span class="look-name">phosphor-white</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-dark" value="phosphor-color" /><span class="chip"><i style="background: linear-gradient(135deg, #0d0d14, #1b1b21 55%, #55ff55)"></i><span class="look-name">phosphor-color</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-dark" value="workbench" /><span class="chip"><i style="background: linear-gradient(135deg, #0055aa, #0055aa 55%, #ff8800)"></i><span class="look-name">workbench</span></span></label>
                   </div>
                 </div>
                 <div class="side" data-side="light">
@@ -1530,52 +2163,73 @@
                     <label class="pick"><input type="radio" name="editor-light" value="own" checked /><span class="chip"><i data-light-swatch style="background: linear-gradient(135deg, #f7f9fd, #dce8ff 55%, #fcc2d7)"></i><span data-light-name>daylight</span></span></label>
                     <label class="pick" data-light-daylight hidden><input type="radio" name="editor-light" value="daylight" /><span class="chip"><i style="background: linear-gradient(135deg, #f7f9fd, #dce8ff 55%, #fcc2d7)"></i>daylight</span></label>
                   </div>
-                  <p class="editor-note">Each dark look has a light side of its own. Daylight, Midnight's, goes with any of them.</p>
                 </div>
               </fieldset>
               <fieldset data-editor-when="one" hidden>
                 <legend>Look</legend>
-                <p class="side-head"><span>Dark</span></p>
-                <div class="chips">
-                  <label class="pick"><input type="radio" name="editor-look" value="midnight" checked /><span class="chip"><i style="background: linear-gradient(135deg, #1a2140, #2e5199 55%, #a61e9c)"></i>midnight</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="aurora" /><span class="chip"><i style="background: linear-gradient(135deg, #0a2a30, #0f5f66 55%, #6741d9)"></i>aurora</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="upside-down" /><span class="chip"><i style="background: linear-gradient(135deg, #07040a, #2a0a0e 55%, #b3001b)"></i>upside-down</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="hyperspace" /><span class="chip"><i style="background: linear-gradient(135deg, #02030a, #0b1026 55%, #1c2e6e)"></i>hyperspace</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="bridge" /><span class="chip"><i style="background: linear-gradient(135deg, #000, #16110c 55%, #3a2a55)"></i>bridge</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="nebula" /><span class="chip"><i style="background: linear-gradient(135deg, #0b0620, #2a1650 55%, #c2255c)"></i>nebula</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="halloween" /><span class="chip"><i style="background: linear-gradient(135deg, #0d0612, #3c096c 55%, #e85d04)"></i>halloween</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="christmas" /><span class="chip"><i style="background: linear-gradient(135deg, #081c15, #1b4332 55%, #c1121f)"></i>christmas</span></label>
+                <div class="side">
+                  <p class="side-head"><span>Dark</span></p>
+                  <div class="chips swatches">
+                    <label class="pick"><input type="radio" name="editor-look" value="midnight" checked /><span class="chip"><i style="background: linear-gradient(135deg, #1a2140, #2e5199 55%, #a61e9c)"></i><span class="look-name">midnight</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="aurora" /><span class="chip"><i style="background: linear-gradient(135deg, #0a2a30, #0f5f66 55%, #6741d9)"></i><span class="look-name">aurora</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="upside-down" /><span class="chip"><i style="background: linear-gradient(135deg, #07040a, #2a0a0e 55%, #b3001b)"></i><span class="look-name">upside-down</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="hyperspace" /><span class="chip"><i style="background: linear-gradient(135deg, #02030a, #0b1026 55%, #1c2e6e)"></i><span class="look-name">hyperspace</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="bridge" /><span class="chip"><i style="background: linear-gradient(135deg, #000, #16110c 55%, #3a2a55)"></i><span class="look-name">bridge</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="nebula" /><span class="chip"><i style="background: linear-gradient(135deg, #0b0620, #2a1650 55%, #c2255c)"></i><span class="look-name">nebula</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="halloween" /><span class="chip"><i style="background: linear-gradient(135deg, #0d0612, #3c096c 55%, #e85d04)"></i><span class="look-name">halloween</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="christmas" /><span class="chip"><i style="background: linear-gradient(135deg, #081c15, #1b4332 55%, #c1121f)"></i><span class="look-name">christmas</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="phosphor-green" /><span class="chip"><i style="background: linear-gradient(135deg, #041609, #082710 55%, #33ff66)"></i><span class="look-name">phosphor-green</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="phosphor-amber" /><span class="chip"><i style="background: linear-gradient(135deg, #170f01, #281b03 55%, #ffb81c)"></i><span class="look-name">phosphor-amber</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="phosphor-white" /><span class="chip"><i style="background: linear-gradient(135deg, #101216, #1f2226 55%, #dce6f2)"></i><span class="look-name">phosphor-white</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="phosphor-color" /><span class="chip"><i style="background: linear-gradient(135deg, #0d0d14, #1b1b21 55%, #55ff55)"></i><span class="look-name">phosphor-color</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="workbench" /><span class="chip"><i style="background: linear-gradient(135deg, #0055aa, #0055aa 55%, #ff8800)"></i><span class="look-name">workbench</span></span></label>
+                  </div>
                 </div>
-                <p class="side-head"><span>Light</span></p>
-                <div class="chips">
-                  <label class="pick"><input type="radio" name="editor-look" value="daylight" /><span class="chip"><i style="background: linear-gradient(135deg, #f7f9fd, #dce8ff 55%, #fcc2d7)"></i>daylight</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="aurora-light" /><span class="chip"><i style="background: linear-gradient(135deg, #eef8f5, #e6fbf5 55%, #158260)"></i>aurora-light</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="upside-down-light" /><span class="chip"><i style="background: linear-gradient(135deg, #f8f1ea, #ffe0e0 55%, #e80000)"></i>upside-down-light</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="hyperspace-light" /><span class="chip"><i style="background: linear-gradient(135deg, #f4f7fd, #e0f1fd 55%, #0a76c4)"></i>hyperspace-light</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="bridge-light" /><span class="chip"><i style="background: linear-gradient(135deg, #f7f4ef, #ffefe7 55%, #cc4400)"></i>bridge-light</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="nebula-light" /><span class="chip"><i style="background: linear-gradient(135deg, #f9f2fb, #f3eeff 55%, #7d52fa)"></i>nebula-light</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="halloween-light" /><span class="chip"><i style="background: linear-gradient(135deg, #fbf4e6, #ffe2c0 55%, #bc5404)"></i>halloween-light</span></label>
-                  <label class="pick"><input type="radio" name="editor-look" value="christmas-light" /><span class="chip"><i style="background: linear-gradient(135deg, #eef5f1, #e3f3ec 55%, #347e5c)"></i>christmas-light</span></label>
+                <div class="side">
+                  <p class="side-head"><span>Light</span></p>
+                  <div class="chips swatches">
+                    <label class="pick"><input type="radio" name="editor-look" value="daylight" /><span class="chip"><i style="background: linear-gradient(135deg, #f7f9fd, #dce8ff 55%, #fcc2d7)"></i><span class="look-name">daylight</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="aurora-light" /><span class="chip"><i style="background: linear-gradient(135deg, #eef8f5, #e6fbf5 55%, #158260)"></i><span class="look-name">aurora-light</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="upside-down-light" /><span class="chip"><i style="background: linear-gradient(135deg, #f8f1ea, #ffe0e0 55%, #e80000)"></i><span class="look-name">upside-down-light</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="hyperspace-light" /><span class="chip"><i style="background: linear-gradient(135deg, #f4f7fd, #e0f1fd 55%, #0a76c4)"></i><span class="look-name">hyperspace-light</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="bridge-light" /><span class="chip"><i style="background: linear-gradient(135deg, #f7f4ef, #ffefe7 55%, #cc4400)"></i><span class="look-name">bridge-light</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="nebula-light" /><span class="chip"><i style="background: linear-gradient(135deg, #f9f2fb, #f3eeff 55%, #7d52fa)"></i><span class="look-name">nebula-light</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="halloween-light" /><span class="chip"><i style="background: linear-gradient(135deg, #fbf4e6, #ffe2c0 55%, #bc5404)"></i><span class="look-name">halloween-light</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="christmas-light" /><span class="chip"><i style="background: linear-gradient(135deg, #eef5f1, #e3f3ec 55%, #347e5c)"></i><span class="look-name">christmas-light</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="printout-green" /><span class="chip"><i style="background: linear-gradient(135deg, #fbfcf8, #e9f4e5 55%, #1e2a24)"></i><span class="look-name">printout-green</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="printout-yellow" /><span class="chip"><i style="background: linear-gradient(135deg, #fff8da, #faeebb 55%, #2a2112)"></i><span class="look-name">printout-yellow</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="printout-white" /><span class="chip"><i style="background: linear-gradient(135deg, #fcfcfa, #f2f2f0 55%, #1c1f24)"></i><span class="look-name">printout-white</span></span></label>
+                    <label class="pick"><input type="radio" name="editor-look" value="printout-color" /><span class="chip"><i style="background: linear-gradient(135deg, #fcfcfa, #f2f5fa 55%, #22682a)"></i><span class="look-name">printout-color</span></span></label>
+                  </div>
                 </div>
               </fieldset>
+              <div class="editor-row">
+                <fieldset>
+                  <legend>The year</legend>
+                  <div class="chips">
+                    <label class="pick"><input type="radio" name="editor-calendar" value="chart" checked /><span class="chip">chart</span></label>
+                    <label class="pick"><input type="radio" name="editor-calendar" value="grid" /><span class="chip">grid</span></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>The stars</legend>
+                  <div class="chips">
+                    <label class="pick"><input type="radio" name="editor-stars" value="steps" checked /><span class="chip">steps</span></label>
+                    <label class="pick"><input type="radio" name="editor-stars" value="smooth" /><span class="chip">smooth</span></label>
+                    <label class="pick"><input type="radio" name="editor-stars" value="bars" /><span class="chip">bars</span></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>The year in review</legend>
+                  <div class="chips">
+                    <label class="pick"><input type="radio" name="editor-year" value="off" checked /><span class="chip">off</span></label>
+                    <label class="pick"><input type="radio" name="editor-year" value="with" /><span class="chip">with profile</span></label>
+                    <label class="pick"><input type="radio" name="editor-year" value="alone" /><span class="chip">alone</span></label>
+                  </div>
+                </fieldset>
+              </div>
               <fieldset>
-                <legend>The year</legend>
-                <div class="chips">
-                  <label class="pick"><input type="radio" name="editor-calendar" value="chart" checked /><span class="chip">chart</span></label>
-                  <label class="pick"><input type="radio" name="editor-calendar" value="grid" /><span class="chip">grid</span></label>
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>The stars</legend>
-                <div class="chips">
-                  <label class="pick"><input type="radio" name="editor-stars" value="steps" checked /><span class="chip">steps</span></label>
-                  <label class="pick"><input type="radio" name="editor-stars" value="smooth" /><span class="chip">smooth</span></label>
-                  <label class="pick"><input type="radio" name="editor-stars" value="bars" /><span class="chip">bars</span></label>
-                </div>
-                <p class="editor-note">Steps: the running total, exactly. Smooth: a soft line through it. Bars: the new stars of each month.</p>
-              </fieldset>
-              <fieldset>
-                <legend>Repository card sections</legend>
+                <legend>Repository card sections <span class="legend-note">The header always stays, and one section at least.</span></legend>
                 <div class="chips">
                   <label class="pick"><input type="checkbox" name="editor-sections" value="hero" checked /><span class="chip">hero</span></label>
                   <label class="pick"><input type="checkbox" name="editor-sections" value="tiles" checked /><span class="chip">tiles</span></label>
@@ -1587,7 +2241,6 @@
                   <label class="pick"><input type="checkbox" name="editor-sections" value="releases" checked /><span class="chip">releases</span></label>
                   <label class="pick"><input type="checkbox" name="editor-sections" value="contributors" checked /><span class="chip">contributors</span></label>
                 </div>
-                <p class="editor-note">The header always stays, and one section at least. Left out of a side-by-side pair, rhythm and code or commits and releases, the other takes the full width. <code>stars</code> is the profile card's too: without it neither card reads the star history, the first run's costliest requests.</p>
               </fieldset>
               <fieldset>
                 <legend>Refresh</legend>
@@ -1600,28 +2253,52 @@
                   <label class="editor-field"><span>Time zone</span><select id="editor-zone"></select></label>
                 </div>
                 <p class="editor-note" id="editor-zone-note"></p>
-                <p class="editor-note">The cards count days, so more runs would only add commits and API calls. The schedule runs in UTC: the local hour moves by one when daylight saving time changes, and GitHub often starts scheduled runs late. <code>time-zone</code> decides which day a commit counts on.</p>
               </fieldset>
               <p class="editor-hint" id="editor-hint" hidden></p>
-              <p class="editor-note">Several looks in one run work too: list them in <code>theme:</code>, comma-separated, such as <code>theme: both, halloween</code>.</p>
+              <details class="editor-more">
+                <summary>About these choices</summary>
+                <dl>
+                  <dt>Looks</dt>
+                  <dd>Each dark look has a light side of its own. Daylight, Midnight's, goes with any of them. A Phosphor tube and the Workbench read the same on both. Several looks in one run work too: list them in <code>theme:</code>, comma-separated, such as <code>theme: both, halloween</code>.</dd>
+                  <dt>The stars</dt>
+                  <dd>Steps: the running total, exactly. Smooth: a soft line through it. Bars: the new stars of each month.</dd>
+                  <dt>The year in review</dt>
+                  <dd>One more card, in the same look: from 1 December the year still running, so far, then the one just ended. Its stars are a tile, with no chart, and without <code>stars</code> the tile is the busiest day. With the profile card, it comes under it in your profile README; alone, it takes the profile card's place there. The workflow is the same.</dd>
+                  <dt>Repository card sections</dt>
+                  <dd>Left out of a side-by-side pair, rhythm and code or commits and releases, the other takes the full width. <code>stars</code> is the profile card's and the year's too: without it no card reads the star history, the first run's costliest requests.</dd>
+                  <dt>Refresh</dt>
+                  <dd>The cards count days, so more runs would only add commits and API calls. The schedule runs in UTC: the local hour moves by one when daylight saving time changes, and GitHub often starts scheduled runs late. <code>time-zone</code> decides which day a commit counts on.</dd>
+                </dl>
+              </details>
             </div>
             <div class="maker-view">
-              <div class="preview-bar" data-preview-bar hidden>
-                <div class="segmented">
-                  <label><input type="radio" name="preview-card" value="profile" checked /><span>Profile card</span></label>
-                  <label><input type="radio" name="preview-card" value="repo" /><span>Repository card</span></label>
+              <div class="view-tabs" role="radiogroup" aria-label="What the right side shows">
+                <label><input type="radio" name="view-pane" value="card" checked /><span>Card</span></label>
+                <label><input type="radio" name="view-pane" value="workflow" /><span>Workflow</span></label>
+                <label><input type="radio" name="view-pane" value="embed" /><span>README embed</span></label>
+              </div>
+              <div class="view-card">
+                <div class="preview-bar" data-preview-bar hidden>
+                  <div class="segmented">
+                    <label><input type="radio" name="preview-card" value="profile" checked /><span>Profile</span></label>
+                    <label><input type="radio" name="preview-card" value="repo" /><span>Repository</span></label>
+                    <label data-preview-year hidden><input type="radio" name="preview-card" value="year" /><span>Year in review</span></label>
+                  </div>
+                  <div class="segmented" data-preview-side>
+                    <label><input type="radio" name="preview-side" value="dark" checked /><span>Dark theme</span></label>
+                    <label><input type="radio" name="preview-side" value="light" /><span>Light theme</span></label>
+                  </div>
                 </div>
-                <div class="segmented" data-preview-side>
-                  <label><input type="radio" name="preview-side" value="dark" checked /><span>Dark theme</span></label>
-                  <label><input type="radio" name="preview-side" value="light" /><span>Light theme</span></label>
+                <div class="preview" data-preview aria-live="polite" tabindex="0" role="region" aria-label="The card your choices make">
+                  <img data-card="profile-midnight" src="cards/profile-midnight.svg" width="880" height="824" alt="The profile card in the Midnight look, its year as a chart and its stars as steps" decoding="async" />
+                </div>
+                <div class="preview-foot">
+                  <p class="editor-note" data-preview-note hidden></p>
+                  <label class="pick"><input type="checkbox" name="view-zoom" /><span class="chip">full size</span></label>
                 </div>
               </div>
-              <div class="preview" data-preview aria-live="polite" tabindex="0" role="region" aria-label="The card your choices make">
-                <img data-card="profile-midnight" src="cards/profile-midnight.svg" width="880" height="824" alt="The profile card in the Midnight look, its year as a chart and its stars as steps" decoding="async" />
-              </div>
-              <p class="editor-note" data-preview-note hidden></p>
               <div class="editor-out">
-                <div class="out">
+                <div class="out" data-pane="workflow">
                   <div class="out-bar"><span>The workflow, to set it up by hand</span><button class="btn btn-ghost copy copy-small" type="button" data-copy="editor-yaml">Copy</button></div>
                   <pre id="editor-yaml"><!-- workflow:begin --># .github/workflows/glancecard.yml
 name: glancecard
@@ -1640,14 +2317,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: gfazioli/glancecard@v0.6.1
+      - uses: gfazioli/glancecard@v1
         with:
           profile: your-login
           repos: |
             your-login/your-repo
             your-login/another-repo<!-- workflow:end --></pre>
                 </div>
-                <div class="out">
+                <div class="out" data-pane="embed">
                   <div class="out-bar"><span>A card in a README</span><button class="btn btn-ghost copy copy-small" type="button" data-copy="editor-embed">Copy</button></div>
                   <pre id="editor-embed"><!-- embed:begin -->&lt;picture&gt;
   &lt;source media="(prefers-color-scheme: dark)" srcset="glancecard/your-repo-dark.svg"&gt;
@@ -1674,7 +2351,7 @@ jobs:
               <span class="n">1</span>
               <h3>Add the workflow</h3>
               <p>One file in <code>.github/workflows/</code>, naming your login and your repositories.</p>
-              <pre><code>- uses: gfazioli/glancecard@v0.6.1
+              <pre><code>- uses: gfazioli/glancecard@v1
   with:
     profile: your-login
     repos: |
@@ -1742,7 +2419,7 @@ Use the gh CLI; if it is missing or not signed in, stop and tell me how to fix i
        timeout-minutes: 10
        steps:
          - uses: actions/checkout@v7
-         - uses: gfazioli/glancecard@v0.6.1
+         - uses: gfazioli/glancecard@v1
            with:
              profile: &lt;login&gt;
              repos: |
@@ -1773,6 +2450,61 @@ Use the gh CLI; if it is missing or not signed in, stop and tell me how to fix i
 5. For each repository above, open a pull request that adds its card right under the README's title, with the same &lt;picture&gt; pointing at https://raw.githubusercontent.com/&lt;login&gt;/&lt;login&gt;/&lt;default branch&gt;/glancecard/&lt;name&gt;-dark.svg and -light.svg, and the same line under it. Don't merge them: give me their links.
 
 Change nothing else, and add no tokens or secrets: the workflow uses the token GitHub Actions already provides.<!-- prompt:end --></pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="raycast" aria-labelledby="raycast-title">
+        <div class="wrap">
+          <div class="rc">
+            <div class="rc-top">
+              <div class="rc-pitch" data-scope>
+                <p class="rc-lockup" aria-hidden="true" data-reveal="pop">
+                  <img src="favicon.svg" width="40" height="40" alt="glancecard" loading="lazy" decoding="async" />
+                  <span class="rc-plus">+</span>
+                  <span class="rc-app"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.004 15.492v2.504L0 11.992l1.258-1.249Zm2.504 2.504H6.004L12.008 24l1.253-1.253zm14.24-4.747L24 11.997 12.003 0 10.75 1.251 15.491 6h-2.865L9.317 2.692 8.065 3.944l2.06 2.06H8.691v9.31H18v-1.432l2.06 2.06 1.252-1.252-3.312-3.32V8.506ZM6.63 5.372 5.38 6.625l1.342 1.343 1.251-1.253Zm10.655 10.655-1.247 1.251 1.342 1.343 1.253-1.251zM3.944 8.059 2.692 9.31l3.312 3.314v-2.506zm9.936 9.937h-2.504l3.314 3.312 1.25-1.252z" /></svg></span>
+                </p>
+                <p class="kicker" data-reveal="rise">Also in Raycast</p>
+                <h2 id="raycast-title" data-reveal="rise">In Raycast, every look at once</h2>
+                <p class="section-lead" data-reveal="rise" style="--reveal-delay: 60ms">Glancecard for Raycast shows your profile, anyone's, or a public repository as a card, in every look side by side. It draws with the same code as the Action, so what you see in Raycast is what your README will show.</p>
+                <div class="ctas" data-reveal="rise" style="--reveal-delay: 120ms">
+                  <a class="btn btn-raycast" href="https://www.raycast.com/Undolog/glancecard"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.004 15.492v2.504L0 11.992l1.258-1.249Zm2.504 2.504H6.004L12.008 24l1.253-1.253zm14.24-4.747L24 11.997 12.003 0 10.75 1.251 15.491 6h-2.865L9.317 2.692 8.065 3.944l2.06 2.06H8.691v9.31H18v-1.432l2.06 2.06 1.252-1.252-3.312-3.32V8.506ZM6.63 5.372 5.38 6.625l1.342 1.343 1.251-1.253Zm10.655 10.655-1.247 1.251 1.342 1.343 1.253-1.251zM3.944 8.059 2.692 9.31l3.312 3.314v-2.506zm9.936 9.937h-2.504l3.314 3.312 1.25-1.252z" /></svg>Install from the Raycast Store</a>
+                </div>
+                <ul class="facts rc-facts" data-reveal="rise" style="--reveal-delay: 180ms">
+                  <li>macOS</li>
+                  <li>Needs a GitHub account</li>
+                  <li>Writes nothing on GitHub</li>
+                </ul>
+                <p class="rc-new" data-reveal="rise" style="--reveal-delay: 240ms"><span>New to Raycast? <a href="https://raycast.com/?via=undolog" rel="sponsored noopener">Get Raycast</a></span> <span class="rc-tag">affiliate link</span></p>
+              </div>
+              <figure class="rc-stage" data-reveal="morph">
+                <img class="rc-win rc-win-back" src="raycast/raycast-setup-600.webp" srcset="raycast/raycast-setup-600.webp 600w, raycast/raycast-setup-900.webp 900w, raycast/raycast-setup-1200.webp 1200w" sizes="(max-width: 560px) 1px, (max-width: 980px) min(503px, calc(74vw - 73px)), 430px" width="1200" height="760" alt="Raycast running Set up Glancecard: the profile repository, the workflow and its version, Dependabot and the last run, each with a green check, and the cards it wrote" loading="lazy" decoding="async" />
+                <img class="rc-win rc-win-front" src="raycast/raycast-looks-750.webp" srcset="raycast/raycast-looks-750.webp 750w, raycast/raycast-looks-1100.webp 1100w, raycast/raycast-looks-1500.webp 1500w" sizes="(max-width: 560px) calc(100vw - 58px), (max-width: 980px) min(598px, calc(88vw - 86px)), 510px" width="1500" height="950" alt="Raycast running Repository Card: octoscope's card in six looks side by side, Midnight, Aurora, Upside Down, Hyperspace, Bridge and Nebula" loading="lazy" decoding="async" />
+              </figure>
+            </div>
+            <ul class="rc-feats" data-scope>
+              <li data-reveal="rise">
+                <span class="rc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></svg></span>
+                <h3>Pick a look by eye</h3>
+                <p>Profile Card and Repository Card lay the card out in every look, in one grid. <kbd><span aria-hidden="true">↵</span><span class="rc-sr">Return</span></kbd> shows it at full width, <kbd><span aria-hidden="true">⌘T</span><span class="rc-sr">Command-T</span></kbd> turns it to its light side and back.</p>
+              </li>
+              <li data-reveal="rise" style="--reveal-delay: 80ms">
+                <span class="rc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg></span>
+                <h3>Copy or save the SVG</h3>
+                <p>Copy the SVG, copy it as a file to paste in Finder, Slack or Figma, or save it to Downloads. <kbd><span aria-hidden="true">⌘Y</span><span class="rc-sr">Command-Y</span></kbd> opens it in Quick Look, as large as your screen.</p>
+              </li>
+              <li data-reveal="rise" style="--reveal-delay: 160ms">
+                <span class="rc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5 5 7l2.5-2.5" /><path d="M3.5 11.5 5 13l2.5-2.5" /><path d="M3.5 17.5 5 19l2.5-2.5" /><path d="M11 6h9" /><path d="M11 12h9" /><path d="M11 18h9" /></svg></span>
+                <h3>Set up your README cards</h3>
+                <p>Set up Glancecard shows where you stand: the workflow and its version, Dependabot, the last run. Then it hands you the workflow as a GitHub page, filled in, for you to commit.</p>
+              </li>
+              <li data-reveal="rise" style="--reveal-delay: 240ms">
+                <span class="rc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-5.5 8.28" /></svg></span>
+                <h3>Ask @glancecard</h3>
+                <p>In Raycast AI, ask for the numbers behind a card. Every tool only reads.</p>
+                <code class="rc-ask"><b>@glancecard</b> How many stars did gfazioli/octoscope get in the last 30 days?</code>
+              </li>
+            </ul>
           </div>
         </div>
       </section>
@@ -1832,6 +2564,10 @@ Change nothing else, and add no tokens or secrets: the workflow uses the token G
             <summary>Why do the commit days look a few hours off?</summary>
             <p>GitHub returns commit times in UTC and drops the author's offset. Set <code>time-zone</code> to yours, such as <code>Europe/Rome</code>, and the calendar and the rhythm are read there.</p>
           </details>
+          <details data-reveal="rise">
+            <summary>Is there a Raycast extension?</summary>
+            <p>Yes: <a href="https://www.raycast.com/Undolog/glancecard">Glancecard for Raycast</a>. It shows a profile or a public repository as a card in every look, copies or saves the SVG, and sets up your README cards: the workflow as a GitHub page, filled in, for you to commit. It reads public data only and writes nothing on GitHub.</p>
+          </details>
         </div>
       </section>
 
@@ -1854,6 +2590,7 @@ Change nothing else, and add no tokens or secrets: the workflow uses the token G
         <nav class="footer-links" aria-label="Elsewhere">
           <a href="https://github.com/gfazioli/glancecard">GitHub</a>
           <a href="https://github.com/marketplace/actions/glancecard">Marketplace</a>
+          <a href="https://www.raycast.com/Undolog/glancecard">Raycast extension</a>
           <a href="https://github.com/gfazioli/glancecard/releases">Releases</a>
           <a href="https://discord.gg/rdWu5yFCR6"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.983 3l.123 .006c2.014 .214 3.527 .672 4.966 1.673a1 1 0 0 1 .371 .488c1.876 5.315 2.373 9.987 1.451 12.28c-1.003 2.005 -2.606 3.553 -4.394 3.553c-.732 0 -1.693 -.968 -2.328 -2.045a21.512 21.512 0 0 0 2.103 -.493a1 1 0 1 0 -.55 -1.924c-3.32 .95 -6.13 .95 -9.45 0a1 1 0 0 0 -.55 1.924c.717 .204 1.416 .37 2.103 .494c-.635 1.075 -1.596 2.044 -2.328 2.044c-1.788 0 -3.391 -1.548 -4.428 -3.629c-.888 -2.217 -.39 -6.89 1.485 -12.204a1 1 0 0 1 .371 -.488c1.439 -1.001 2.952 -1.459 4.966 -1.673a1 1 0 0 1 .935 .435l.063 .107l.651 1.285l.137 -.016a12.97 12.97 0 0 1 2.643 0l.134 .016l.65 -1.284a1 1 0 0 1 .754 -.54l.122 -.009zm-5.983 7a2 2 0 0 0 -1.977 1.697l-.018 .154l-.005 .149l.005 .15a2 2 0 1 0 1.995 -2.15zm6 0a2 2 0 0 0 -1.977 1.697l-.018 .154l-.005 .149l.005 .15a2 2 0 1 0 1.995 -2.15z" /></svg>Discord</a>
           <a href="https://github.com/gfazioli/glancecard/issues">Report an issue</a>

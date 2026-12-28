@@ -7,7 +7,7 @@
 
 import { HALF, IW, kit, PAD, SECTION, W } from "../svg.js";
 import { THEMES } from "../theme.js";
-import { compact, esc, excerpt, fit, full, plural, size, SLACK, textWidth, wrap } from "../text.js";
+import { compact, esc, excerpt, full, plural, size, SLACK } from "../text.js";
 import { age, ago, formatDay, MONTHS } from "../time.js";
 
 export const REPO_SECTIONS = ["hero", "tiles", "activity", "stars", "rhythm", "code", "commits", "releases", "contributors"];
@@ -20,12 +20,18 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
 
   // ─── Header ───
 
-  // The name in the look's ink, with its glow where it has one.
-  const ink = `${theme.nameInk ? ` style="fill: ${theme.nameInk}"` : ""}${theme.nameGlow ? ` filter="url(#name-glow)"` : ""}`;
-  const header = (y) => `
-  <text x="${PAD + 2}" y="${y + 24}" class="h-name disp"${ink}>${esc(k.disp(r.name))}</text>
-  <text x="${PAD + 2}" y="${y + 46}" class="h-sub">${esc(`${r.nameWithOwner} · ${r.defaultBranchRef.name}`)}</text>
-  <text x="${W - PAD - 2}" y="${y + 22}" class="updated" text-anchor="end">Updated ${formatDay(m.today)}</text>`;
+  // The name in the look's ink, with its glow where it has one, beside the
+  // date: set smaller before it is clipped, as a terminal's letters run wide.
+  const header = (y) => {
+    const updated = `Updated ${formatDay(m.today)}`;
+    const name = k.shrink(k.disp(r.name), IW - 4 - k.textWidth(updated, 11) - 16, 26, 700, 18);
+    const style = [theme.nameInk && `fill: ${theme.nameInk}`, name.px !== 26 && `font-size: ${name.px}px`].filter(Boolean).join("; ");
+    const ink = `${style ? ` style="${style}"` : ""}${theme.nameGlow ? ` filter="url(#name-glow)"` : ""}`;
+    return `
+  <text x="${PAD + 2}" y="${y + 24}" class="h-name disp"${ink}>${esc(name.text)}</text>
+  <text x="${PAD + 2}" y="${y + 46}" class="h-sub">${esc(k.fit(`${r.nameWithOwner} · ${r.defaultBranchRef.name}`, IW - 4, 12.5))}</text>
+  <text x="${W - PAD - 2}" y="${y + 22}" class="updated" text-anchor="end">${updated}</text>`;
+  };
 
   // ─── Hero ───
 
@@ -50,12 +56,14 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
     ];
     if (m.latestTag) badges.push({ label: m.latestTag, icon: "tag", color: A.cyan, tint: A.cyan });
     let cy = y + 18;
-    const badgeRow = k.flow(lx, cy, leftW, badges, 1);
+    // A terminal's wider letters may need a second row, where one row would drop a badge or a link.
+    const rows = theme.mono ? 2 : 1;
+    const badgeRow = k.flow(lx, cy, leftW, badges, rows);
     parts.push(badgeRow.svg);
     cy += badgeRow.h + 14;
 
     if (r.description) {
-      const lines = wrap(r.description, leftW, 15, 700, 2);
+      const lines = k.wrap(r.description, leftW, 15, 700, 2);
       lines.forEach((line, i) => parts.push(`<text x="${lx}" y="${cy + 14 + i * 21}" class="desc">${esc(line)}</text>`));
       cy += 14 + (lines.length - 1) * 21 + 14;
     }
@@ -69,18 +77,18 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
 
     const links = [{ label: `github.com/${r.nameWithOwner}`, icon: "mark-github" }];
     if (r.homepageUrl) links.push({ label: r.homepageUrl.replace(/^https?:\/\//, "").replace(/\/$/, ""), icon: "link" });
-    const linkRow = k.flow(lx, cy, leftW, links.map((l) => ({ ...l, color: theme.link.icon, fill: theme.link.fill })), 1);
+    const linkRow = k.flow(lx, cy, leftW, links.map((l) => ({ ...l, color: theme.link.icon, fill: theme.link.fill })), rows);
     parts.push(linkRow.svg);
     cy += linkRow.h + 18;
 
     const h = Math.max(cy - y, 168);
     const rx = x + IW - 18 - rightW;
     const big = full(m.last30);
-    const bigW = textWidth(big, 34, 700) / SLACK;
+    const bigW = k.textWidth(big, 34, 700) / SLACK;
     return {
       h,
       svg: `
-  <rect x="${x}" y="${y}" width="${IW}" height="${h}" rx="16" fill="url(#hero)" stroke="${theme.repoHero.stroke}"/>
+  ${k.box(x, y, IW, h, theme.corner + 2, "url(#hero)", theme.repoHero.stroke)}
   ${parts.join("")}
   <text x="${rx}" y="${y + 50}" class="big disp">${big}</text>
   <text x="${(rx + bigW + 8).toFixed(1)}" y="${y + 50}" class="big-cap">commits in 30 days</text>
@@ -96,7 +104,7 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
   // The licence's family is the tile's figure, and its full SPDX id the line
   // under it: BSD-2-Clause is BSD, Apache-2.0 Apache, MIT stays MIT.
   const spdx = r.licenseInfo?.spdxId && r.licenseInfo.spdxId !== "NOASSERTION" ? r.licenseInfo.spdxId : null;
-  const license = spdx ? spdx.replace(/-\d.*$/, "") : "—";
+  const license = spdx ? spdx.split(/-\d/)[0] : "—";
   const tileItems = [
     { icon: "git-commit", color: A.indigo, value: compact(m.totalCommits), label: "Commits", sub: m.commits[0] ? `last ${ago(m.commits[0].day, m.today)}` : "none yet" },
     { icon: "people", color: A.teal, value: compact(m.contributorCount), label: "Contributors", sub: m.bots ? `incl. ${plural(m.bots, "bot")}` : "all-time" },
@@ -126,7 +134,7 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
     const count = m.capped ? `${full(m.yearCommits)}+ commits` : plural(m.yearCommits, "commit");
     const head = (h) => `
   ${k.panel(x, y, IW, h)}
-  ${k.panelTitle(x, y, "apps", A.contributions, "Activity", { x: x + IW - 18, text: `${count} in the last year` })}
+  ${k.panelTitle(x, y, IW, "apps", A.contributions, "Activity", { x: x + IW - 18, text: `${count} in the last year` })}
   ${chips.svg}`;
     const capped = (cx, h) => (m.capped ? `<text x="${cx}" y="${y + h - 16}" class="foot">Only the latest ${full(m.yearCommits)} commits are drawn</text>` : "");
 
@@ -154,7 +162,7 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
         week.map((d, di) => {
           if (!d) return "";
           const today = d.day === m.today ? ` stroke="${A.contributions}" stroke-width="1.5"` : "";
-          return `<rect x="${gx + wi * step}" y="${gy + di * step}" width="${cell}" height="${cell}" rx="2.5" fill="${levels[level(d.count)]}"${today}/>`;
+          return `<rect x="${gx + wi * step}" y="${gy + di * step}" width="${cell}" height="${cell}" rx="${theme.cell}" fill="${levels[level(d.count)]}"${today}/>`;
         }),
       )
       .join("");
@@ -182,7 +190,7 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
     const lx = gx + gridW - levels.length * step - 30;
     const legend = `
   <text x="${lx - 8}" y="${y + h - 16}" class="axis" text-anchor="end">Less</text>
-  ${levels.map((f, i) => `<rect x="${lx + i * step}" y="${y + h - 25}" width="${cell}" height="${cell}" rx="2.5" fill="${f}"/>`).join("")}
+  ${levels.map((f, i) => `<rect x="${lx + i * step}" y="${y + h - 25}" width="${cell}" height="${cell}" rx="${theme.cell}" fill="${f}"/>`).join("")}
   <text x="${lx + levels.length * step + 5}" y="${y + h - 16}" class="axis">More</text>`;
     return { h, svg: `${head(h)}
   ${months}${days}${cells}${legend}${capped(gx - labelW, h)}` };
@@ -205,7 +213,7 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
             const cy = gy + d * rowStep;
             if (n === 0) return `<circle cx="${cx}" cy="${cy}" r="1.2" fill="${theme.dot}"/>`;
             const q = n / max;
-            return `<circle cx="${cx}" cy="${cy}" r="${(2 + Math.sqrt(q) * 5.2).toFixed(2)}" fill="${A.rose}" fill-opacity="${(0.5 + 0.5 * q).toFixed(2)}"/>`;
+            return `<circle cx="${cx}" cy="${cy}" r="${(2 + Math.sqrt(q) * 5.2).toFixed(2)}" fill="${A.rose}"${theme.fade ? ` fill-opacity="${(0.5 + 0.5 * q).toFixed(2)}"` : ""}/>`;
           }),
         )
         .join("");
@@ -228,7 +236,7 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
       );
       return `
   ${k.panel(x, y, w, h)}
-  ${k.panelTitle(x, y, "clock", A.rose, "Rhythm")}
+  ${k.panelTitle(x, y, w, "clock", A.rose, "Rhythm")}
   ${chips.svg}
   ${rows}${dots}${hours}`;
     };
@@ -255,9 +263,9 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
     const draw = (h) => {
       let cursor = barX;
       const segments = m.languages
-        .map((l) => {
+        .map((l, i) => {
           const sw = l.share * barW;
-          const seg = `<rect x="${cursor.toFixed(2)}" y="${barY}" width="${Math.max(0, sw - 1).toFixed(2)}" height="10" fill="${l.color}"/>`;
+          const seg = `<rect x="${cursor.toFixed(2)}" y="${barY}" width="${Math.max(0, sw - 1).toFixed(2)}" height="10" fill="${theme.hue(l.color, i)}"/>`;
           cursor += sw;
           return seg;
         })
@@ -267,15 +275,15 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
           const lx = barX + (i % cols) * (colW + 24);
           const ly = y + 86 + Math.floor(i / cols) * 22;
           return `
-    <circle cx="${lx + 5}" cy="${ly - 4}" r="4.5" fill="${l.color}"/>
-    <text x="${lx + 17}" y="${ly}" class="row">${esc(fit(l.name, colW - 70, 12.5, 500))}</text>
+    <circle cx="${lx + 5}" cy="${ly - 4}" r="4.5" fill="${theme.hue(l.color, i)}"/>
+    <text x="${lx + 17}" y="${ly}" class="row">${esc(k.fit(l.name, colW - 70, 12.5, 500))}</text>
     <text x="${lx + colW}" y="${ly}" class="pct" text-anchor="end">${(l.share * 100).toFixed(1)}%</text>`;
         })
         .join("");
       const none = m.languages.length ? "" : `<text x="${barX}" y="${y + 86}" class="excerpt">No languages detected.</text>`;
       return `
   ${k.panel(x, y, w, h)}
-  ${k.panelTitle(x, y, "code", A.languages, "Code", { x: x + w - 18, text: plural(m.files, "file") })}
+  ${k.panelTitle(x, y, w, "code", A.languages, "Code", { x: x + w - 18, text: plural(m.files, "file") })}
   <clipPath id="langbar"><rect x="${barX}" y="${barY}" width="${barW}" height="10" rx="5"/></clipPath>
   <g clip-path="url(#langbar)"><rect x="${barX}" y="${barY}" width="${barW}" height="10" fill="${theme.track}"/>${segments}</g>
   ${rows}${none}
@@ -294,13 +302,13 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
           const who = c.author?.user?.login ?? c.author?.name ?? "unknown";
           return `
     <circle cx="${x + 25}" cy="${ry - 5}" r="5.5" fill="none" stroke="${A.indigo}" stroke-width="2.2"/>
-    <text x="${x + 42}" y="${ry}" class="commit">${esc(fit(c.messageHeadline, w - 60, 13, 600))}</text>
-    <text x="${x + 42}" y="${ry + 17}" class="meta"><tspan class="mono">${esc(c.abbreviatedOid)}</tspan> · ${esc(fit(who, 150, 11))} · ${ago(c.day, m.today)}</text>`;
+    <text x="${x + 42}" y="${ry}" class="commit">${esc(k.fit(c.messageHeadline, w - 60, 13, 600))}</text>
+    <text x="${x + 42}" y="${ry + 17}" class="meta"><tspan class="mono">${esc(c.abbreviatedOid)}</tspan> · ${esc(k.fit(who, 150, 11))} · ${ago(c.day, m.today)}</text>`;
         })
         .join("");
       return `
   ${k.panel(x, y, w, h)}
-  ${k.panelTitle(x, y, "history", A.indigo, "Latest commits", { x: x + w - 18, text: `${plural(m.totalCommits, "commit")} on ${r.defaultBranchRef.name}` })}
+  ${k.panelTitle(x, y, w, "history", A.indigo, "Latest commits", { x: x + w - 18, text: `${plural(m.totalCommits, "commit")} on ${r.defaultBranchRef.name}` })}
   ${rows}`;
     };
     // Rows sit 46 px apart and the last one needs 36 px below its baseline.
@@ -318,9 +326,9 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
           return `
     <circle cx="${x + 27}" cy="${ry - 5}" r="9" fill="${theme.canvas[1]}" stroke="${A.sky}" stroke-width="1.2"/>
     ${k.icon("tag", x + 21, ry - 11, A.sky, 12)}
-    <text x="${x + 46}" y="${ry}" class="tagname">${esc(fit(rel.tagName, w - 80 - textWidth(when, 11), 13, 700, true))}</text>
+    <text x="${x + 46}" y="${ry}" class="tagname">${esc(k.fit(rel.tagName, w - 80 - k.textWidth(when, 11), 13, 700, true))}</text>
     <text x="${x + w - 18}" y="${ry}" class="meta" text-anchor="end">${when}</text>
-    <text x="${x + 46}" y="${ry + 17}" class="excerpt">${esc(fit(excerpt(rel.description), w - 64, 11.5))}</text>`;
+    <text x="${x + 46}" y="${ry + 17}" class="excerpt">${esc(k.fit(excerpt(rel.description), w - 64, 11.5))}</text>`;
         })
         .join("");
       const line =
@@ -331,7 +339,7 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
       const chip = m.cadence ? k.flow(x + 18, y + 44, w - 36, [{ label: "Cadence", value: m.cadence, icon: "stopwatch", color: A.sky }]).svg : "";
       return `
   ${k.panel(x, y, w, h)}
-  ${k.panelTitle(x, y, "package", A.sky, "Releases", { x: x + w - 18, text: plural(m.releaseCount, "release") })}
+  ${k.panelTitle(x, y, w, "package", A.sky, "Releases", { x: x + w - 18, text: plural(m.releaseCount, "release") })}
   ${chip}${line}${rows}${empty}`;
     };
     return { need: top - y + (Math.max(1, list.length) - 1) * 46 + 36, draw };
@@ -352,7 +360,7 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
         const ry = y + 58 + i * rowH;
         return `
     ${k.avatar(`av-${i}`, images[c.avatarUrl], x + 32, ry + 10, 14, theme.ring)}
-    <text x="${trackX}" y="${ry + 6}" class="who">${esc(fit(c.login, trackW - 60, 13, 600))}</text>
+    <text x="${trackX}" y="${ry + 6}" class="who">${esc(k.fit(c.login, trackW - 60, 13, 600))}</text>
     <text x="${x + IW - 18}" y="${ry + 6}" class="count" text-anchor="end">${full(c.contributions)}</text>
     <rect x="${trackX}" y="${ry + 15}" width="${trackW}" height="4" rx="2" fill="${theme.track}"/>
     <rect x="${trackX}" y="${ry + 15}" width="${Math.max(4, (c.contributions / max) * trackW).toFixed(1)}" height="4" rx="2" fill="${A.orange}"/>`;
@@ -364,9 +372,9 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
       h,
       svg: `
   ${k.panel(x, y, IW, h)}
-  ${k.panelTitle(x, y, "people", A.orange, "Contributors", { x: x + IW - 18, text: plural(m.contributorCount, "contributor") })}
+  ${k.panelTitle(x, y, IW, "people", A.orange, "Contributors", { x: x + IW - 18, text: plural(m.contributorCount, "contributor") })}
   ${rows}${empty}
-  <text x="${x + 18}" y="${y + h - 14}" class="foot">Commits on ${esc(r.defaultBranchRef.name)}, according to GitHub${more}</text>`,
+  <text x="${x + 18}" y="${y + h - 14}" class="foot">Commits on ${esc(k.fit(r.defaultBranchRef.name, IW - 36 - k.textWidth(`Commits on , according to GitHub${more}`, 11), 11))}, according to GitHub${more}</text>`,
     };
   }
 
@@ -410,9 +418,9 @@ export function renderRepo(m, { theme = THEMES.dark, sections = REPO_SECTIONS, i
     <stop offset="1" stop-color="${theme.repoHero.to[0]}" stop-opacity="${theme.repoHero.to[1]}"/>
   </linearGradient>
   <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="${A.contributions}" stop-opacity="${theme.spark}"/>
-    <stop offset="1" stop-color="${A.contributions}" stop-opacity="0"/>
+    <stop offset="0" stop-color="${theme.area ?? A.contributions}" stop-opacity="${theme.spark}"/>
+    <stop offset="1" stop-color="${theme.area ?? A.contributions}" stop-opacity="0"/>
   </linearGradient>${on.has("stars") ? k.starsFill(m.stars, starsChart) : ""}${k.tileGradients(tileItems.map((t) => t.color))}`;
 
-  return k.frame({ height, title: `${r.nameWithOwner} at a glance`, desc, defs, body: parts.join("\n"), contentTop, ledge: contentTop + 68 });
+  return k.frame({ height, title: `${r.nameWithOwner} at a glance`, desc, defs, body: parts.join("\n"), contentTop, ledge: contentTop + 68, prompt: { user: r.nameWithOwner.split("/")[0], command: `glancecard repo ${r.nameWithOwner}`, day: m.today } });
 }

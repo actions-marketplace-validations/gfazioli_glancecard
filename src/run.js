@@ -1,8 +1,9 @@
 // What the CLI and the Action share: reading options, rendering every card,
 // writing the files.
 
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { replaceFile } from "./files.js";
 import { loadImages } from "./github.js";
 import { fetchProfile } from "./profile/fetch.js";
 import { profileModel } from "./profile/model.js";
@@ -14,6 +15,9 @@ import { starStore } from "./stars.js";
 import { CALENDARS, STARS_CHARTS } from "./svg.js";
 import { resolveLook, theme as lookTheme, THEME_NAMES } from "./theme.js";
 import { clock } from "./time.js";
+import { fetchYear } from "./year/fetch.js";
+import { reviewYear, yearModel } from "./year/model.js";
+import { renderYear } from "./year/render.js";
 
 /** The file in the cards' folder the star histories are kept in. */
 export const STARS_FILE = ".stars.json";
@@ -74,15 +78,26 @@ export function fileBases(repos) {
 export const fileNames = (base, themes) => (themes.length > 1 ? themes.map((t) => [t, `${base}-${t}.svg`]) : [[themes[0], `${base}.svg`]]);
 
 /**
- * Renders a card per repository, plus the profile card when `profile` is set.
- * A target that fails is reported in `failures` and the others still render.
- * `state` lists the files kept for the next run (the star histories), to be
- * committed with the cards.
+ * What the year-in-review card of `login` draws on `now`, in `timeZone`: the
+ * year `reviewYear` names, its star histories read through `stars`.
+ */
+export async function yearOf(client, login, { now = new Date(), timeZone = "UTC", stars = true } = {}) {
+  const year = reviewYear(clock(timeZone).day(now));
+  return yearModel(await fetchYear(client, login, { year, now, stars }), { now, timeZone });
+}
+
+/**
+ * Renders a card per repository, plus the profile card when `profile` is set
+ * and the year-in-review card of the login `year` names. A target that fails
+ * is reported in `failures` and the others still render. `state` lists the
+ * files kept for the next run (the star histories), to be committed with the
+ * cards.
  */
 export async function renderCards({
   client,
   repos = [],
   profile = null,
+  year = null,
   outDir = "glancecard",
   themes = ["dark", "light"],
   timeZone = "UTC",
@@ -117,9 +132,7 @@ export async function renderCards({
   // leaves a truncated card behind.
   const write = async (name, svg) => {
     const file = path.join(outDir, name);
-    const tmp = `${file}.tmp-${process.pid}`;
-    await writeFile(tmp, svg);
-    await rename(tmp, file);
+    await replaceFile(file, svg);
     files.push(file);
   };
 
@@ -154,6 +167,25 @@ export async function renderCards({
       log(`@${profile}: ${model.calendar.totalContributions} contributions in the last year, ${model.stars} stars`);
     } catch (error) {
       failures.push({ target: `@${profile}`, error });
+    }
+  }
+
+  // The year in review as `year.svg`, for a README; and once the year is
+  // over, as `year-<YYYY>.svg` too, which stops changing when the review
+  // moves on to the next one. The star histories the profile card has just
+  // read are answered again by the store without a request.
+  if (year) {
+    try {
+      const model = await yearOf(client, year, { now, timeZone, stars });
+      const images = await loadImages(client, [model.user.avatarUrl], 160);
+      for (const [theme, name] of fileNames("year", themes)) {
+        const svg = renderYear(model, { theme: looks.get(theme), calendar, images });
+        await write(name, svg);
+        if (model.finished) await write(name.replace(/^year/, `year-${model.year}`), svg);
+      }
+      log(`@${year}: ${model.total} contributions in ${model.year}${model.finished ? "" : " so far"}, ${model.releases.count} releases`);
+    } catch (error) {
+      failures.push({ target: `@${year}'s year`, error });
     }
   }
   const state = stars ? [await stars.save()] : [];

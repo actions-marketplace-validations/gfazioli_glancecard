@@ -52,6 +52,35 @@ export function kept(workspace, state) {
   return state.map((f) => path.relative(workspace, f)).filter((f) => git(workspace, ["check-ignore", "-q", "--", f]).status !== 0);
 }
 
+/** Whether version `a` ("1.2.0" or "v1.2.0") comes after `b`. */
+export function isNewer(a, b) {
+  const parts = (v) => String(v).replace(/^v/, "").split(".").map(Number);
+  const [x, y] = [parts(a), parts(b)];
+  // A part that is not a number compares false either way: no notice.
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+}
+
+/**
+ * What a run that is behind the latest release says, or null: when it is
+ * not, and whenever the release cannot be read, since a notice must never
+ * fail a run.
+ */
+export async function updateNotice(client, current) {
+  try {
+    const { data } = await client.rest("/repos/gfazioli/glancecard/releases/latest");
+    const tag = String(data?.tag_name ?? "");
+    if (!isNewer(tag, current)) return null;
+    const latest = tag.replace(/^v/, "");
+    const major = latest.split(".")[0];
+    if (major !== current.split(".")[0] && major !== "0")
+      return `glancecard ${latest} is out, a new major version; this run used ${current}. Read its release notes, then point the uses: line at gfazioli/glancecard@v${major}.`;
+    return `glancecard ${latest} is out; this run used ${current}. Point the uses: line at gfazioli/glancecard@v${Math.max(1, Number(major))} to always run the latest release, or merge the pull request Dependabot opens for it.`;
+  } catch {
+    return null;
+  }
+}
+
 /** Commits `files` (paths relative to `workspace`) and pushes; false when nothing changed. */
 export function commit(workspace, files, message) {
   if (git(workspace, ["rev-parse", "--is-inside-work-tree"]).status !== 0) {
@@ -74,11 +103,18 @@ async function main() {
   const repos = parseList(input("repos"));
   const profile = input("profile") || null;
   if (!repos.length && !profile) throw new Error("set repos, profile, or both");
+  const year = parseBool(input("year") || "false", "year");
+  if (year && !profile) throw new Error("year draws the profile's year: set profile too");
 
+  const client = createClient({ token: input("token"), userAgent: `glancecard/${version}` });
+  // Asked while the cards render, on a client of its own with a short budget
+  // (three 4 s attempts, half-second pauses): it is only a notice, and it never throws.
+  const notice = updateNotice(createClient({ token: input("token"), userAgent: `glancecard/${version}`, timeoutMs: 4000, retryDelayMs: 500 }), version);
   const { files, failures, state } = await renderCards({
-    client: createClient({ token: input("token"), userAgent: `glancecard/${version}` }),
+    client,
     repos,
     profile,
+    year: year ? profile : null,
     outDir,
     themes: parseThemes(input("theme")),
     timeZone: input("time-zone") || "UTC",
@@ -102,6 +138,9 @@ async function main() {
   }
   setOutput("committed", String(committed));
   console.log(committed ? "Committed the cards." : "No commit.");
+
+  const behind = await notice;
+  if (behind) console.log(`::notice title=glancecard update::${escapeData(behind)}`);
 
   for (const f of failures) console.log(`::error title=glancecard::${escapeData(`${f.target}: ${f.error.message}`)}`);
   if (failures.length) process.exitCode = 1;

@@ -12,12 +12,16 @@ inputs:
   profile:
     description: A GitHub login to render a profile card for.
     required: false
+  year:
+    description: Render the profile's year in review too, the current year from 1 December (so far, until it ends) and the last one before — year.svg for a README, and once a year is over year-<YYYY>.svg, kept as that year's. Needs profile.
+    required: false
+    default: "false"
   out-dir:
     description: Folder, relative to the workspace, the cards are written to.
     required: false
     default: glancecard
   theme:
-    description: both (dark and light), or looks, comma-separated — dark, light, midnight, aurora, daylight, upside-down, hyperspace, bridge, nebula, halloween, christmas, and the light sides aurora-light, upside-down-light, hyperspace-light, bridge-light, nebula-light, halloween-light, christmas-light. Several themes write <name>-<theme>.svg.
+    description: both (dark and light), or looks, comma-separated — dark, light, midnight, aurora, daylight, upside-down, hyperspace, bridge, nebula, halloween, christmas, the light sides aurora-light, upside-down-light, hyperspace-light, bridge-light, nebula-light, halloween-light, christmas-light, and the terminal looks phosphor-green, phosphor-amber, phosphor-white, phosphor-color, printout-green, printout-yellow, printout-white, printout-color, and the Workbench, workbench. Several themes write <name>-<theme>.svg.
     required: false
     default: both
   time-zone:

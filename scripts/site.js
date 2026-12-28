@@ -7,11 +7,13 @@
 //
 // The build copies site/ and renders the cards: the author's profile card in
 // every look, its year as a chart and as a grid (the README's Looks table
-// shows them from here), and glancecard's own repository card. Each
+// shows them from here), the author's year in review, and glancecard's own
+// repository card. Each
 // <img data-card="…"> on the page then gets its card's real width and height,
 // so the page reserves the right room before the image arrives. It also
 // writes preview.js, the editor's card: glancecard's renderer and the data
-// it draws, the author's profile and octoscope's repository, in one module.
+// it draws, the author's profile and octoscope's repository, and the model of
+// the author's year, in one module.
 // `out` defaults to _site. A live build keeps the star histories it read in
 // .stars.json (the Pages workflow caches it between builds), so a rebuild
 // reads the newest weeks only.
@@ -32,6 +34,10 @@ import { repoModel } from "../src/repo/model.js";
 import { renderRepo } from "../src/repo/render.js";
 import { starStore } from "../src/stars.js";
 import { LOOK_NAMES, theme } from "../src/theme.js";
+import { clock } from "../src/time.js";
+import { fetchYear } from "../src/year/fetch.js";
+import { reviewYear, yearModel } from "../src/year/model.js";
+import { renderYear } from "../src/year/render.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LOGIN = "gfazioli";
@@ -53,18 +59,19 @@ function token() {
 }
 
 /**
- * What the site draws from: the author's profile, glancecard's repository,
- * octoscope's for the editor's card, and their avatars as data URIs; or the
- * test fixtures, without avatars.
+ * What the site draws from: the author's profile and year, glancecard's
+ * repository, octoscope's for the editor's card, and their avatars as data
+ * URIs; or the test fixtures, without avatars.
  */
 export async function loadSiteData({ fixtures = false, now = new Date() } = {}) {
-  if (fixtures) return { profileData: fixture("profile-gfazioli"), repoData: fixture("glancecard"), showcaseData: fixture("octoscope"), images: {} };
+  if (fixtures) return { profileData: fixture("profile-gfazioli"), yearData: fixture("year-gfazioli"), repoData: fixture("glancecard"), showcaseData: fixture("octoscope"), images: {} };
   const client = createClient({ token: token(), userAgent: "glancecard-site" });
   const stars = starStore({ file: path.join(ROOT, ".stars.json"), now });
   await stars.load();
   // The profile first: it reads every repository's stars, the cards after it find them kept.
   const profileData = await fetchProfile(client, LOGIN, { now, stars });
-  const [repoData, showcaseData] = await Promise.all([
+  const [yearData, repoData, showcaseData] = await Promise.all([
+    fetchYear(client, LOGIN, { year: reviewYear(clock(TZ).day(now)), now, stars }),
     fetchRepo(client, REPO, { now, timeZone: TZ, stars }),
     fetchRepo(client, SHOWCASE, { now, timeZone: TZ, stars }),
   ]);
@@ -73,11 +80,11 @@ export async function loadSiteData({ fixtures = false, now = new Date() } = {}) 
     ...(await loadImages(client, [profileData.user.avatarUrl], 160)),
     ...(await loadImages(client, [...repoData.contributors.list, ...showcaseData.contributors.list].map((c) => c.avatarUrl), 56)),
   };
-  return { profileData, repoData, showcaseData, images };
+  return { profileData, yearData, repoData, showcaseData, images };
 }
 
 /** The cards the build writes, by the name an <img data-card> carries. */
-export function renderSiteCards({ profileData, repoData, images }) {
+export function renderSiteCards({ profileData, yearData, repoData, images }) {
   const profile = profileModel(profileData, { timeZone: TZ });
   const repo = repoModel(repoData, { timeZone: TZ });
   const cards = {};
@@ -87,6 +94,7 @@ export function renderSiteCards({ profileData, repoData, images }) {
     cards[`profile-${look}`] = renderProfile(profile, { theme: theme(look), images });
     cards[`profile-${look}-grid`] = renderProfile(profile, { theme: theme(look), images, calendar: "grid" });
   }
+  cards["year-midnight"] = renderYear(yearModel(yearData, { timeZone: TZ }), { theme: theme("midnight"), images });
   cards["repo-midnight"] = renderRepo(repo, { theme: theme("midnight"), images });
   return cards;
 }
@@ -103,17 +111,19 @@ export const PREVIEW_MODULES = [
   "src/profile/model.js",
   "src/profile/render.js",
   "src/repo/render.js",
+  "src/year/render.js",
 ];
 
 /**
  * preview.js: the renderer's modules as one, each in its own scope, its
  * imports read from the ones before it, and the data the editor's card is
- * drawn from. The modules import one way (`import { a, b as c } from
- * "./x.js";`, on a line) and export one way (`export function` or `export
- * const`, at the start of a line): anything else stops the build, rather
- * than ship a card that draws wrong.
+ * drawn from; the year's as its model, since its data is three times the
+ * size (~1,300 releases the model only counts). The modules import one way
+ * (`import { a, b as c } from "./x.js";`, on a line) and export one way
+ * (`export function` or `export const`, at the start of a line): anything
+ * else stops the build, rather than ship a card that draws wrong.
  */
-export function previewModule({ profileData, showcaseData, images }) {
+export function previewModule({ profileData, yearData, showcaseData, images }) {
   const parts = ["// Written by scripts/site.js: glancecard's renderer and the data the editor's card is drawn from.", "const modules = {};"];
   for (const file of PREVIEW_MODULES) {
     const names = [];
@@ -142,8 +152,9 @@ export function previewModule({ profileData, showcaseData, images }) {
     'export const { renderProfile } = modules["src/profile/render.js"];',
     'export const { repoModel } = modules["src/repo/model.js"];',
     'export const { renderRepo } = modules["src/repo/render.js"];',
+    'export const { renderYear } = modules["src/year/render.js"];',
     'export const { theme, LOOK_NAMES } = modules["src/theme.js"];',
-    `export const DATA = ${JSON.stringify({ timeZone: TZ, profile: profileData, repo: showcaseData, images })};`,
+    `export const DATA = ${JSON.stringify({ timeZone: TZ, profile: profileData, repo: showcaseData, year: yearModel(yearData, { timeZone: TZ }), images })};`,
   );
   return `${parts.join("\n")}\n`;
 }
